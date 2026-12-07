@@ -13,3 +13,25 @@ public interface ICandidate : IAsyncDisposable
     /// <returns>The build's response, its intents and its divergences.</returns>
     Task<WireResponse> HandleAsync(WireRequest request, Tape tape, CancellationToken cancellationToken);
 }
+
+/// <summary>How a candidate (or control) host is started inside its load context.</summary>
+public sealed class CandidateSettings
+{
+    /// <summary>The candidate directory: content root of the hosted app.</summary>
+    public required string ContentRoot { get; init; }
+
+    /// <summary>Hosting environment name, the same as the primary's.</summary>
+    public required string Environment { get; init; }
+
+    /// <summary>Configuration values applied to the hosted app.</summary>
+    public IDictionary<string, string?> Configuration { get; init; } = new Dictionary<string, string?>();
+
+    /// <summary>Time allowed for the host to start.</summary>
+    public TimeSpan StartupTimeout { get; init; } = TimeSpan.FromSeconds(30);
+}
+
+/// <summary>
+/// Registered as a service inside every candidate and control host. Doppelrun components that find it stay inert,
+/// so a candidate that itself uses Doppelrun never mirrors or loads anything.
+/// </summary>
+public sealed class CandidateMarker;

@@ -10,9 +10,12 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Doppelrun.Host\Doppelrun.Host.csproj" />
+    <ProjectReference Include="..\Fixtures\Fixture.Candidate\Fixture.Candidate.csproj" />
+    <ProjectReference Include="..\Fixtures\Fixture.NoHost\Fixture.NoHost.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
