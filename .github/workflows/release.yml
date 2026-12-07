@@ -1,0 +1,27 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - run: dotnet test -c Release --no-build
+      - name: Pack with the tag version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dotnet pack -c Release --no-build -o dist -p:PackageVersion="$version"
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist && sha256sum -- * > SHA256SUMS
+          gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --generate-notes ./*

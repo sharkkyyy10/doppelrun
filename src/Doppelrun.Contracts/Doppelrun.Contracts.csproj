@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Plain data types shared across the Doppelrun load-context boundary. No dependencies.</Description>
+  </PropertyGroup>
+</Project>
