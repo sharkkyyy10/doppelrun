@@ -6,6 +6,9 @@ public sealed class Exchange
     /// <summary>Unique identifier.</summary>
     public required string Id { get; init; }
 
+    /// <summary>Capture order in the primary, from one. Reports sort exchanges by it, so output is deterministic.</summary>
+    public long Sequence { get; init; }
+
     /// <summary>When the primary started serving the request.</summary>
     public DateTimeOffset At { get; init; }
 
