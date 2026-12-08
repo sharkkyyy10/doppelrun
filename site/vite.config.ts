@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 
-// frame-ancestors is ignored (and logged as a console error) inside a <meta> CSP, so it is sent as a real
-// header: by the preview server here and by public/_headers in production. The rest of the policy is in index.html.
+// frame-ancestors is ignored (and logged as a console error) inside a <meta> CSP, so the preview server sends it as a
+// real header. The rest of the policy is in index.html. See docs/DEVIATIONS.md for production.
 const FRAME_HEADERS = {
   "Content-Security-Policy": "frame-ancestors 'none'",
   "X-Frame-Options": "DENY",
