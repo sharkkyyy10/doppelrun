@@ -113,8 +113,8 @@ internal static class EfReplay
 }
 
 /// <summary>
-/// Time as seen by the candidate: frozen at the primary request's start instant. Timers advance the request's clock
-/// by their own due time, so awaited delays complete immediately and deterministically.
+/// Time as seen by the candidate: the clock reads the primary request's start instant for the whole replay. Timers run
+/// on real time, so delays and timeouts behave as they would in production (only the clock reading is frozen).
 /// </summary>
 internal sealed class ReplayTimeProvider : TimeProvider
 {
@@ -126,22 +126,8 @@ internal sealed class ReplayTimeProvider : TimeProvider
 
     public override long TimestampFrequency => System.TimestampFrequency;
 
-    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-    {
-        var session = ReplaySession.Current;
-        if (session is null)
-        {
-            return System.CreateTimer(callback, state, dueTime, period);
-        }
-
-        var timer = session.Time.CreateTimer(callback, state, dueTime, period);
-        if (dueTime > TimeSpan.Zero && dueTime != Timeout.InfiniteTimeSpan)
-        {
-            _ = Task.Run(() => session.Time.Advance(dueTime));
-        }
-
-        return timer;
-    }
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+        System.CreateTimer(callback, state, dueTime, period);
 }
 
 /// <summary>Sends candidate log lines to the exchange being replayed (at most 200 per exchange).</summary>

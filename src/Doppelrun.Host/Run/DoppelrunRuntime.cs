@@ -71,13 +71,17 @@ internal sealed class DoppelrunRuntime : ICandidateSource, IAsyncDisposable
     /// <summary>Records that a pushed candidate was refused before loading (for example by the IL scan).</summary>
     public void Refused(CandidateInfo info, string error)
     {
-        _info = info;
-        if (State != LoadState.Blocked && _candidate is null)
+        // A refused push must not relabel a candidate that is still running and mirroring.
+        if (_candidate is null)
         {
-            State = LoadState.LoadFailed;
+            _info = info;
+            if (State != LoadState.Blocked)
+            {
+                State = LoadState.LoadFailed;
+            }
         }
 
-        LoadError = error;
+        LoadError = $"{error} (pushed: {info.Label})";
     }
 
     /// <summary>The report of the current (or last) candidate.</summary>
@@ -123,6 +127,21 @@ internal sealed class DoppelrunRuntime : ICandidateSource, IAsyncDisposable
             {
                 State = LoadState.LoadFailed;
                 LoadError = $"{e.Reason}: {e.Message}";
+                throw;
+            }
+            catch (Exception e)
+            {
+                // Cancelled or failed after the candidate was loaded but before it started mirroring: unload it
+                // rather than leave a loaded build that nothing can reach.
+                Candidate = null;
+                if (_candidate is { } orphan)
+                {
+                    _candidate = null;
+                    LastUnload = await orphan.UnloadAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+
+                State = LastUnload is { Leak: true } ? LoadState.Blocked : LoadState.LoadFailed;
+                LoadError = $"{e.GetType().Name}: {e.Message}";
                 throw;
             }
         }

@@ -110,6 +110,27 @@ public sealed class AdminTests(CandidateFixtures fixtures)
     }
 
     [Fact]
+    public async Task Pushing_the_running_zip_again_or_a_refused_build_leaves_the_live_candidate_intact()
+    {
+        await using var primary = Primary();
+        var client = primary.CreateClient();
+        var zip = ZipOf(fixtures.CandidatePublish, "live");
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Signed(HttpMethod.Put, "/_doppelrun/candidate", zip))).StatusCode);
+        await Task.Delay(1100); // an identical body in the same second is, correctly, refused as a replay
+        var again = await client.SendAsync(Signed(HttpMethod.Put, "/_doppelrun/candidate", zip));
+        Assert.True(again.StatusCode == HttpStatusCode.OK, await again.Content.ReadAsStringAsync());
+
+        var unsafeDll = Path.Combine(CandidateFixtures.RepoRoot(), "tests/Fixtures/Fixture.Unsafe/bin/Release/net10.0/Fixture.Unsafe.dll");
+        var refused = await client.SendAsync(Signed(HttpMethod.Put, "/_doppelrun/candidate", ZipOf(fixtures.CandidatePublish, "bad", unsafeDll)));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        using var status = JsonDocument.Parse(await (await client.SendAsync(Signed(HttpMethod.Get, "/_doppelrun/status"))).Content.ReadAsStringAsync());
+        Assert.Equal("loaded", status.RootElement.GetProperty("state").GetString());
+        Assert.Equal("live", status.RootElement.GetProperty("label").GetString());
+        Assert.Contains("pushed: bad", status.RootElement.GetProperty("load_error").GetString(), StringComparison.Ordinal);
+        await client.SendAsync(Signed(HttpMethod.Delete, "/_doppelrun/candidate"));
+    }
+
+    [Fact]
     public async Task The_strict_policy_refuses_a_candidate_with_unsafe_io()
     {
         await using var primary = Primary();
@@ -120,6 +141,25 @@ public sealed class AdminTests(CandidateFixtures fixtures)
         Assert.Equal("unsafe", body.RootElement.GetProperty("error").GetString());
         Assert.Contains(body.RootElement.GetProperty("scan").EnumerateArray(), f => f.GetString()!.Contains("HttpClient::.ctor", StringComparison.Ordinal));
         Assert.Equal("load_failed", body.RootElement.GetProperty("status").GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task Unsigned_or_oversized_requests_are_refused_before_their_body_is_used()
+    {
+        await using var primary = Primary();
+        var client = primary.CreateClient();
+        var unsigned = new HttpRequestMessage(HttpMethod.Put, "/_doppelrun/candidate") { Content = new ByteArrayContent(new byte[2 * 1024 * 1024]) };
+        var refused = await client.SendAsync(unsigned);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Contains("missing signature", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var stale = new HttpRequestMessage(HttpMethod.Get, "/_doppelrun/status");
+        stale.Headers.Add(AdminSignature.TimestampHeader, "1000");
+        stale.Headers.Add(AdminSignature.SignatureHeader, "sha256=" + new string('0', 64));
+        Assert.Contains("stale timestamp", await (await client.SendAsync(stale)).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var big = Signed(HttpMethod.Get, "/_doppelrun/status", new byte[(1024 * 1024) + 1]);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await client.SendAsync(big)).StatusCode);
     }
 
     [Fact]

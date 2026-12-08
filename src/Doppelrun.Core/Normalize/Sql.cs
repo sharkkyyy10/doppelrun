@@ -62,6 +62,12 @@ public sealed class SqlStatement
 
     /// <summary>True for INSERT, UPDATE, DELETE and MERGE.</summary>
     public bool IsWrite => SqlNormalizer.IsWriteVerb(Verb);
+
+    /// <summary>Number of positional (<c>?</c>) placeholders in the statement.</summary>
+    public int PositionalCount { get; init; }
+
+    /// <summary>Positional placeholders before the main statement (inside a <c>WITH</c> clause).</summary>
+    public int PositionalPrefix { get; init; }
 }
 
 /// <summary>Normalises SQL text for matching and turns write statements into intents.</summary>
@@ -260,9 +266,17 @@ public static class SqlNormalizer
     {
         ArgumentNullException.ThrowIfNull(parameters);
         var intents = new List<Intent>();
-        foreach (var s in Parse(sql).Where(s => s.IsWrite))
+        var offset = 0;
+        foreach (var s in Parse(sql))
         {
-            var values = s.Assignments.Select(a => Render(a, s, parameters)).ToList();
+            var first = offset;
+            offset += s.PositionalCount;
+            if (!s.IsWrite)
+            {
+                continue;
+            }
+
+            var values = s.Assignments.Select(a => Render(a, s, parameters, first + s.PositionalPrefix)).ToList();
             intents.Add(new Intent
             {
                 Kind = IntentKind.DbWrite,
@@ -323,11 +337,32 @@ public static class SqlNormalizer
 
     private static char At(string s, int i) => i >= 0 && i < s.Length ? s[i] : '\0';
 
-    private static SqlStatement Analyze(List<SqlToken> tokens)
+    private static readonly string[] MainVerbs = ["SELECT", "INSERT", "UPDATE", "DELETE", "MERGE"];
+
+    private static SqlStatement Analyze(List<SqlToken> all)
     {
+        // A WITH clause only defines common table expressions: the statement's verb, table and values are those of
+        // the first top-level SELECT/INSERT/UPDATE/DELETE/MERGE that follows it.
+        var tokens = all;
+        var prefix = 0;
+        if (all.Count > 0 && all[0].Is("WITH"))
+        {
+            var depth = 0;
+            for (var i = 1; i < all.Count; i++)
+            {
+                depth += all[i].IsPunct("(") ? 1 : all[i].IsPunct(")") ? -1 : 0;
+                if (depth == 0 && MainVerbs.Any(all[i].Is))
+                {
+                    tokens = all.GetRange(i, all.Count - i);
+                    prefix = all.Take(i).Count(t => t.Kind == SqlTokenKind.Parameter && t.Text == "?");
+                    break;
+                }
+            }
+        }
+
         var verb = tokens.FirstOrDefault(t => t.Kind == SqlTokenKind.Word).Text?.ToUpperInvariant() ?? string.Empty;
-        var parameters = tokens.Where(t => t.Kind == SqlTokenKind.Parameter && t.Text != "?").Select(t => t.Text).Distinct(StringComparer.Ordinal).ToList();
-        var positional = tokens.Count(t => t.Kind == SqlTokenKind.Parameter && t.Text == "?");
+        var parameters = all.Where(t => t.Kind == SqlTokenKind.Parameter && t.Text != "?").Select(t => t.Text).Distinct(StringComparer.Ordinal).ToList();
+        var positional = all.Count(t => t.Kind == SqlTokenKind.Parameter && t.Text == "?");
         for (var k = 0; k < positional; k++)
         {
             parameters.Add("?" + k.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -354,7 +389,6 @@ public static class SqlNormalizer
                 table = IdentifierAfter(tokens, "INTO") ?? IdentifierAt(tokens, 1);
                 break;
             case "SELECT":
-            case "WITH":
                 table = IdentifierAfter(tokens, "FROM");
                 break;
             default:
@@ -363,11 +397,13 @@ public static class SqlNormalizer
 
         return new SqlStatement
         {
-            Text = Render(tokens),
+            Text = Render(all),
             Verb = verb,
             Table = table,
             Parameters = parameters,
             Assignments = assignments,
+            PositionalCount = positional,
+            PositionalPrefix = prefix,
         };
     }
 
@@ -410,21 +446,25 @@ public static class SqlNormalizer
     {
         var open = tokens.FindIndex(t => t.IsPunct("("));
         var values = tokens.FindIndex(t => t.Is("VALUES"));
-        if (open < 0 || values < 0 || open > values)
+        if (values < 0)
         {
             return;
         }
 
-        var columns = SplitTopLevel(Group(tokens, open)).Select(c => c.Count == 1 ? c[0].Text : Render(c)).ToList();
+        // Without a column list the values are named by position: #0, #1, …
+        var columns = open >= 0 && open < values
+            ? SplitTopLevel(Group(tokens, open)).Select(c => c.Count == 1 ? c[0].Text : Render(c)).ToList()
+            : null;
         var row = 0;
         var i = values + 1;
         while (i < tokens.Count && tokens[i].IsPunct("("))
         {
             var group = Group(tokens, i);
             var exprs = SplitTopLevel(group);
-            for (var k = 0; k < Math.Min(columns.Count, exprs.Count); k++)
+            for (var k = 0; k < (columns is null ? exprs.Count : Math.Min(columns.Count, exprs.Count)); k++)
             {
-                var field = row == 0 ? columns[k] : $"{columns[k]}[{row}]";
+                var column = columns is null ? "#" + k.ToString(System.Globalization.CultureInfo.InvariantCulture) : columns[k];
+                var field = row == 0 ? column : $"{column}[{row}]";
                 into.Add(new SqlAssignment(field, exprs[k]));
             }
 
@@ -481,16 +521,36 @@ public static class SqlNormalizer
             }
         }
 
+        var index = 0;
         foreach (var part in parts.Where(p => p.Count > 0))
         {
-            if (part.Count >= 3 && IsIdentifier(part[0]) && part[1].IsPunct("="))
+            // column = expr, or qualified: alias.column = expr
+            var name = new StringBuilder();
+            var i = 0;
+            while (i < part.Count && IsIdentifier(part[i]))
             {
-                into.Add(new SqlAssignment("where:" + part[0].Text, part.GetRange(2, part.Count - 2)));
+                name.Append(name.Length > 0 ? "." : string.Empty).Append(part[i].Text);
+                i++;
+                if (i < part.Count && part[i].IsPunct("."))
+                {
+                    i++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if (name.Length > 0 && i < part.Count - 1 && part[i].IsPunct("="))
+            {
+                into.Add(new SqlAssignment("where:" + name, part.GetRange(i + 1, part.Count - i - 1)));
             }
             else
             {
-                into.Add(new SqlAssignment("where", part));
+                into.Add(new SqlAssignment("where#" + index.ToString(System.Globalization.CultureInfo.InvariantCulture), part));
             }
+
+            index++;
         }
     }
 
@@ -544,7 +604,7 @@ public static class SqlNormalizer
         return parts.Where(p => p.Count > 0).ToList();
     }
 
-    private static TypedValue Render(SqlAssignment a, SqlStatement s, IReadOnlyList<TypedValue> parameters)
+    private static TypedValue Render(SqlAssignment a, SqlStatement s, IReadOnlyList<TypedValue> parameters, int offset)
     {
         TypedValue? Lookup(SqlToken t, int index)
         {
@@ -560,7 +620,7 @@ public static class SqlNormalizer
 
         if (a.Expression.Count == 1 && a.Expression[0].Kind == SqlTokenKind.Parameter)
         {
-            var p = Lookup(a.Expression[0], PositionalIndex(s, a));
+            var p = Lookup(a.Expression[0], offset + PositionalIndex(s, a));
             return new TypedValue(a.Field, p?.Type, p?.Value);
         }
 
@@ -569,7 +629,9 @@ public static class SqlNormalizer
             return new TypedValue(a.Field, "literal", a.Expression[0].Text);
         }
 
-        var text = Render(a.Expression, (t, i) => Lookup(t, i) is { } p ? p.Value ?? "NULL" : "?");
+        var start = offset + PositionalIndex(s, a);
+        var positionalSeen = 0;
+        var text = Render(a.Expression, (t, _) => Lookup(t, t.Text == "?" ? start + positionalSeen++ : 0) is { } p ? p.Value ?? "NULL" : "?");
         return new TypedValue(a.Field, "expr", text);
     }
 

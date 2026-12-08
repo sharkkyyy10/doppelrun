@@ -23,6 +23,40 @@ internal static class CandidateArchive
     /// </summary>
     public static CandidateManifest Extract(Stream zip, string target)
     {
+        try
+        {
+            return ExtractCore(zip, target);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
+        {
+            TryDelete(target);
+            throw new CandidateLoadException("archive_rejected", $"the archive could not be unpacked: {e.Message}");
+        }
+        catch (CandidateLoadException)
+        {
+            TryDelete(target);
+            throw;
+        }
+    }
+
+    /// <summary>Deletes a directory if it exists, ignoring failures.</summary>
+    public static void TryDelete(string directory)
+    {
+        try
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: a leftover staging directory only costs disk space.
+        }
+    }
+
+    private static CandidateManifest ExtractCore(Stream zip, string target)
+    {
         using var archive = new ZipArchive(zip, ZipArchiveMode.Read, leaveOpen: true);
         if (archive.Entries.Count > MaxEntries)
         {
@@ -41,6 +75,11 @@ internal static class CandidateArchive
         foreach (var entry in archive.Entries)
         {
             var name = entry.FullName.Replace('\\', '/');
+            if (name.Trim('/').Length == 0)
+            {
+                throw new CandidateLoadException("archive_rejected", "the archive contains an entry with an empty name");
+            }
+
             var destination = Path.GetFullPath(Path.Combine(root, name));
             if (Path.IsPathRooted(name) || !destination.StartsWith(root, StringComparison.Ordinal))
             {

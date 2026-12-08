@@ -252,6 +252,18 @@ public sealed class BreakerAndBudgetTests
     }
 
     [Fact]
+    public void Warm_up_successes_still_count_towards_the_error_rate()
+    {
+        var breaker = new CircuitBreaker(new FakeTimeProvider());
+        for (var i = 0; i < 50; i++)
+        {
+            breaker.Record(failed: i % 5 == 0, 1, 1, warmup: true);
+        }
+
+        Assert.Equal(BreakerState.Closed, breaker.State);
+    }
+
+    [Fact]
     public void Warm_up_exchanges_never_count_towards_latency()
     {
         var breaker = new CircuitBreaker(new FakeTimeProvider());

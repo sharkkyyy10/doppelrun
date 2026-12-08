@@ -19,6 +19,11 @@ internal static class UnloadHygiene
     /// <summary>Runs before <see cref="AssemblyLoadContext.Unload"/>.</summary>
     public static void BeforeUnload(AssemblyLoadContext context)
     {
+        if (context is CandidateLoadContext candidate)
+        {
+            SharedAssemblyResolver.Unregister(candidate.EntryPath);
+        }
+
         DisposeMeters(context);
         DisposeEventSources(context);
         ScrubParameterBindingCaches(context);

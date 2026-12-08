@@ -6,11 +6,13 @@ using Microsoft.AspNetCore.Http;
 namespace Doppelrun.Host.Admin;
 
 /// <summary>
-/// Verifies admin requests: HMAC-SHA256 signature, timestamp within ±300 s, and no signature seen in the last 10 minutes.
+/// Verifies admin requests: HMAC-SHA256 signature, timestamp within ±300 s, and no signature seen within the accepted window.
 /// </summary>
 internal sealed class HmacAuth(string key, TimeProvider time)
 {
-    public static readonly TimeSpan NonceWindow = TimeSpan.FromMinutes(10);
+    // A timestamp is accepted for up to 2 × MaxSkew (plus a second of truncation either side), so a signature must be
+    // remembered at least that long or it could be replayed at the edge of the window.
+    public static readonly TimeSpan NonceWindow = (2 * AdminSignature.MaxSkew) + TimeSpan.FromSeconds(2);
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);
@@ -54,6 +56,33 @@ internal sealed class HmacAuth(string key, TimeProvider time)
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Checks what can be checked before reading the body: both headers present, a numeric timestamp within the skew.
+    /// Returns <c>null</c> when the request may proceed to full verification.
+    /// </summary>
+    public string? PreCheck(HttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var signature = request.Headers[AdminSignature.SignatureHeader].ToString();
+        var timestamp = request.Headers[AdminSignature.TimestampHeader].ToString();
+        if (signature.Length == 0 || timestamp.Length == 0)
+        {
+            return "missing signature or timestamp";
+        }
+
+        if (!signature.StartsWith("sha256=", StringComparison.Ordinal) || signature.Length != 71)
+        {
+            return "bad signature";
+        }
+
+        if (!long.TryParse(timestamp, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds))
+        {
+            return "bad timestamp";
+        }
+
+        return Math.Abs(time.GetUtcNow().ToUnixTimeSeconds() - seconds) > AdminSignature.MaxSkew.TotalSeconds ? "stale timestamp" : null;
     }
 
     /// <summary>Verifies an HTTP request whose body has already been read.</summary>

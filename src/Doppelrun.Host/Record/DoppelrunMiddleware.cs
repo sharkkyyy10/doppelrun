@@ -131,7 +131,9 @@ internal sealed class DoppelrunMiddleware(
             return null;
         }
 
-        request.EnableBuffering(bufferThreshold: 64 * 1024, bufferLimit: limit + 1L);
+        // No bufferLimit: it would also cap what the app itself may read (a chunked body over the limit would then
+        // throw inside the primary). Only the copy below is bounded.
+        request.EnableBuffering(bufferThreshold: 64 * 1024);
         using var copy = new MemoryStream();
         var buffer = new byte[16 * 1024];
         int read;

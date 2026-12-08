@@ -62,6 +62,18 @@ public sealed class HmacTests
     }
 
     [Fact]
+    public void Signatures_are_remembered_for_the_whole_accepted_window()
+    {
+        Assert.True(HmacAuth.NonceWindow >= (2 * AdminSignature.MaxSkew) + TimeSpan.FromSeconds(1));
+        var (auth, time) = Create();
+        var ts = time.GetUtcNow().AddSeconds(300).ToUnixTimeSeconds();
+        var t = ts.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Null(auth.Verify("GET", "/_doppelrun/status", Body, Sign(ts), t));
+        time.Advance(TimeSpan.FromSeconds(600));
+        Assert.Equal("replayed request", auth.Verify("GET", "/_doppelrun/status", Body, Sign(ts), t));
+    }
+
+    [Fact]
     public void Missing_headers_are_rejected()
     {
         var (auth, _) = Create();
@@ -148,6 +160,17 @@ public sealed class ArchiveTests
     public void Bad_manifests_are_rejected(string json)
     {
         Assert.Equal("archive_rejected", Assert.Throws<CandidateLoadException>(() => CandidateArchive.ReadManifest(json)).Reason);
+    }
+
+    [Theory]
+    [InlineData("foo", "foo/bar")]
+    [InlineData("/", "x")]
+    public void Unwritable_or_empty_entry_names_are_rejected_as_archive_errors(string first, string second)
+    {
+        var target = Target();
+        var e = Assert.Throws<CandidateLoadException>(() => CandidateArchive.Extract(Zip(Manifest, (first, [1]), (second, [2])), target));
+        Assert.Equal("archive_rejected", e.Reason);
+        Assert.False(Directory.Exists(target));
     }
 
     [Fact]

@@ -21,6 +21,9 @@ public static class AdminEndpoints
     /// <summary>Largest accepted upload, compressed.</summary>
     public const long MaxUploadBytes = 256L * 1024 * 1024;
 
+    /// <summary>Largest accepted body on the other admin endpoints.</summary>
+    public const long MaxControlBodyBytes = 1024 * 1024;
+
     /// <summary>
     /// Maps <c>PUT|DELETE /_doppelrun/candidate</c>, <c>GET /_doppelrun/status</c> and <c>GET /_doppelrun/report</c>.
     /// Nothing is mapped when <see cref="DoppelrunOptions.AdminKey"/> is empty, or inside a candidate.
@@ -69,23 +72,36 @@ public static class AdminEndpoints
 
     private static async Task<IResult> Authenticated(HttpContext ctx, HmacAuth auth, long maxBody, Func<byte[], Task<IResult>> handler)
     {
-        if (maxBody > 0 && ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        // Cheap checks first: a request without a fresh, well-formed signature is refused before any body is read.
+        if (auth.PreCheck(ctx.Request) is { } early)
         {
-            limit.MaxRequestBodySize = maxBody;
+            return Problem(401, "unauthorized", early);
         }
 
-        if (ctx.Request.ContentLength > Math.Max(maxBody, 0) && maxBody > 0)
+        var cap = maxBody > 0 ? maxBody : MaxControlBodyBytes;
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
         {
-            return Problem(413, "too_large", $"uploads are limited to {maxBody / (1024 * 1024)} MiB");
+            limit.MaxRequestBodySize = cap;
+        }
+
+        if (ctx.Request.ContentLength > cap)
+        {
+            return Problem(413, "too_large", $"the body is limited to {cap / (1024 * 1024)} MiB");
         }
 
         byte[] body;
         using (var buffer = new MemoryStream())
         {
-            await ctx.Request.Body.CopyToAsync(buffer, ctx.RequestAborted).ConfigureAwait(false);
-            if (maxBody >= 0 && buffer.Length > Math.Max(maxBody, 1024 * 1024))
+            var chunk = new byte[81920];
+            int read;
+            while ((read = await ctx.Request.Body.ReadAsync(chunk, ctx.RequestAborted).ConfigureAwait(false)) > 0)
             {
-                return Problem(413, "too_large", "request body too large");
+                if (buffer.Length + read > cap)
+                {
+                    return Problem(413, "too_large", $"the body is limited to {cap / (1024 * 1024)} MiB");
+                }
+
+                await buffer.WriteAsync(chunk.AsMemory(0, read), ctx.RequestAborted).ConfigureAwait(false);
             }
 
             body = buffer.ToArray();
@@ -105,16 +121,33 @@ public static class AdminEndpoints
         var runtime = ctx.RequestServices.GetRequiredService<DoppelrunRuntime>();
         var sha = Hashing.Sha256Hex(zip);
         var directory = Path.Combine(options.CandidateRoot, sha);
+        var staging = Path.Combine(options.CandidateRoot, ".staging-" + Guid.NewGuid().ToString("N"));
         CandidateManifest manifest;
         try
         {
+            // Unpack into a private staging directory first: the directory named by the hash may belong to the
+            // candidate that is running right now (the same zip pushed again), and must not be touched under it.
             using var stream = new MemoryStream(zip, writable: false);
-            manifest = CandidateArchive.Extract(stream, directory);
+            manifest = CandidateArchive.Extract(stream, staging);
+            if (Directory.Exists(directory))
+            {
+                CandidateArchive.TryDelete(staging);
+            }
+            else
+            {
+                try
+                {
+                    Directory.Move(staging, directory);
+                }
+                catch (IOException) when (Directory.Exists(directory))
+                {
+                    CandidateArchive.TryDelete(staging);
+                }
+            }
         }
-        catch (Exception e) when (e is CandidateLoadException or InvalidDataException)
+        catch (CandidateLoadException e)
         {
-            var reason = e is CandidateLoadException c ? c.Reason : "archive_rejected";
-            return Problem(400, reason, e.Message);
+            return Problem(400, e.Reason, e.Message);
         }
 
         var scan = IlSafetyScan.Scan(directory, options.ScanAllowList);

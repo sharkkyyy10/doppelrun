@@ -26,6 +26,9 @@ internal sealed class CandidateLoadContext : AssemblyLoadContext
         _sharedAssemblies = sharedAssemblies;
     }
 
+    /// <summary>Path of the candidate's entry assembly.</summary>
+    public string EntryPath => _entryPath;
+
     /// <summary>True when <paramref name="name"/> matches one of <paramref name="patterns"/> (exact, or a prefix ending in <c>*</c>).</summary>
     public static bool Matches(string name, IEnumerable<string> patterns) => patterns.Any(p =>
         p.EndsWith('*') ? name.StartsWith(p[..^1], StringComparison.OrdinalIgnoreCase) : string.Equals(name, p, StringComparison.OrdinalIgnoreCase));
@@ -91,11 +94,21 @@ internal static class SharedAssemblyResolver
         }
     }
 
+    /// <summary>Forgets a candidate that is being unloaded, so its directory is never searched again.</summary>
+    public static void Unregister(string entryPath)
+    {
+        lock (Gate)
+        {
+            EntryPaths.Remove(entryPath);
+        }
+    }
+
+    /// <summary>Registered candidates, newest first.</summary>
     private static string[] Snapshot()
     {
         lock (Gate)
         {
-            return [.. EntryPaths.Where(File.Exists)];
+            return [.. EntryPaths.Where(File.Exists).Reverse()];
         }
     }
 

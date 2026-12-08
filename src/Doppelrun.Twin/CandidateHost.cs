@@ -18,7 +18,7 @@ public sealed class CandidateHost : ICandidate
 {
     private static readonly HashSet<string> SkippedHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Host", "Content-Length", "Transfer-Encoding", "Connection",
+        "Host", "Content-Length", "Transfer-Encoding", "Connection", ReplaySession.Header,
     };
 
     private readonly IDisposable _factory;
@@ -48,12 +48,29 @@ public sealed class CandidateHost : ICandidate
             var server = await start.WaitAsync(settings.StartupTimeout, cancellationToken).ConfigureAwait(false);
             return new CandidateHost((IDisposable)factory, server);
         }
-        catch (TimeoutException)
+        catch (Exception e) when (e is TimeoutException or OperationCanceledException)
         {
-            _ = start.ContinueWith(_ => ((IDisposable)factory).Dispose(), TaskScheduler.Default);
+            // The start keeps running on its own thread and briefly holds process-wide state (the AppContext base
+            // directory, an environment variable). Wait for it to end before reporting, so the caller only lets the
+            // next candidate start once this one is fully stopped.
+            try
+            {
+                await start.ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The start failed after the timeout; it is being discarded either way.
+            }
+
+            ((IDisposable)factory).Dispose();
+            if (e is OperationCanceledException)
+            {
+                throw;
+            }
+
             throw new CandidateLoadException("startup_timeout", $"the host did not start within {settings.StartupTimeout.TotalSeconds:0} s");
         }
-        catch (Exception e) when (e is not CandidateLoadException and not OperationCanceledException)
+        catch (Exception e) when (e is not CandidateLoadException)
         {
             ((IDisposable)factory).Dispose();
             var root = e is TargetInvocationException { InnerException: { } inner } ? inner : e;

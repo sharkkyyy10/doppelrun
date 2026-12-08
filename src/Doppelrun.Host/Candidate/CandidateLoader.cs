@@ -106,19 +106,29 @@ internal sealed class CandidateLoader(DoppelrunOptions options, string environme
                 Configuration = new Dictionary<string, string?>(options.CandidateConfiguration, StringComparer.OrdinalIgnoreCase),
                 StartupTimeout = options.StartupTimeout,
             };
-            ICandidate instance;
+            ICandidate? instance = null;
+            Exception? failure = null;
             try
             {
                 instance = await StartAsync(context, entryPath, settings, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception e)
             {
-                var failure = Describe(e);
-                await DiscardAsync(context).ConfigureAwait(false);
+                // Only strings survive: the exception may hold objects of the candidate context.
+                failure = e is OperationCanceledException ? e : Describe(e);
+            }
+
+            if (failure is not null)
+            {
+                // Release, then forget the context before awaiting verification: a local that is still set would be
+                // kept by this method's state machine and keep the context alive.
+                var reference = Release(context);
+                context = null!;
+                await UnloadVerifier.VerifyAsync(reference, CancellationToken.None).ConfigureAwait(false);
                 throw failure;
             }
 
-            return new LoadedCandidate(label, sha, directory, context, instance);
+            return new LoadedCandidate(label, sha, directory, context, instance!);
         }
         finally
         {
@@ -151,12 +161,6 @@ internal sealed class CandidateLoader(DoppelrunOptions options, string environme
         return root is CandidateLoadException c
             ? new CandidateLoadException(c.Reason, c.Message)
             : new CandidateLoadException("startup_failed", $"{root.GetType().FullName}: {root.Message}");
-    }
-
-    private static async Task DiscardAsync(CandidateLoadContext context)
-    {
-        var reference = Release(context);
-        await UnloadVerifier.VerifyAsync(reference).ConfigureAwait(false);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

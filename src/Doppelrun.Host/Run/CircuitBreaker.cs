@@ -25,7 +25,7 @@ internal sealed class CircuitBreaker(TimeProvider time)
     public static readonly TimeSpan OpenFor = TimeSpan.FromSeconds(60);
 
     private readonly Lock _gate = new();
-    private readonly Queue<(bool Failed, double CandidateMs, double PrimaryMs)> _samples = new();
+    private readonly Queue<(bool Failed, double CandidateMs, double PrimaryMs, bool Warmup)> _samples = new();
     private DateTimeOffset? _openUntil;
 
     public BreakerState State
@@ -66,12 +66,7 @@ internal sealed class CircuitBreaker(TimeProvider time)
                 return;
             }
 
-            if (warmup && !failed)
-            {
-                return;
-            }
-
-            _samples.Enqueue((failed, candidateMs, primaryMs));
+            _samples.Enqueue((failed, candidateMs, primaryMs, warmup));
             while (_samples.Count > Window)
             {
                 _samples.Dequeue();
@@ -83,9 +78,11 @@ internal sealed class CircuitBreaker(TimeProvider time)
             }
 
             var errorRate = _samples.Count(s => s.Failed) / (double)_samples.Count;
-            var ok = _samples.Where(s => !s.Failed).ToList();
+            // Warm-up exchanges count towards the error rate but never towards latency.
+            var steady = _samples.Where(s => !s.Warmup).ToList();
+            var ok = steady.Where(s => !s.Failed).ToList();
             var slow = false;
-            if (_samples.Count >= Window && ok.Count >= MinimumSamples)
+            if (steady.Count >= Window && ok.Count >= MinimumSamples)
             {
                 var candidateP95 = P95(ok.Select(s => s.CandidateMs));
                 var primaryP95 = P95(ok.Select(s => s.PrimaryMs));

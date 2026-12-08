@@ -104,6 +104,20 @@ public sealed class LoadContextTests(CandidateFixtures fixtures)
     }
 
     [Fact]
+    public async Task A_replay_header_sent_by_a_client_cannot_detach_the_candidate_from_its_tape()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/products");
+        request.Headers.Add("X-Doppelrun-Replay", "spoofed");
+        var exchange = await fixtures.RecordAsync(request);
+        Assert.Contains(exchange.Request.Headers, h => h.Name == "X-Doppelrun-Replay");
+        var loaded = await LoadAsync();
+        var response = await loaded.Instance!.HandleAsync(exchange.Request, exchange.Tape, CancellationToken.None);
+        Assert.Empty(response.Divergences);
+        Assert.Equal(CanonicalJson.Parse(exchange.Primary.Body).ToString(), CanonicalJson.Parse(response.Body).ToString());
+        Assert.True((await loaded.UnloadAsync()).Unloaded);
+    }
+
+    [Fact]
     public async Task An_app_without_a_host_fails_to_load_with_no_host()
     {
         var e = await Assert.ThrowsAsync<CandidateLoadException>(() =>

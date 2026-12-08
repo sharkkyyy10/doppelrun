@@ -87,6 +87,49 @@ public sealed class SqlNormalizerTests
     }
 
     [Fact]
+    public void Positional_parameters_inside_expressions_use_their_absolute_position()
+    {
+        var intent = Assert.Single(SqlNormalizer.Intents("UPDATE t SET a = ? WHERE id = COALESCE(?, 0)",
+            [new TypedValue("?0", "Int32", "5"), new TypedValue("?1", "Int32", "42")]));
+        Assert.Equal(["a=5", "where:id=COALESCE(42, 0)"], intent.Values.Select(v => $"{v.Name}={v.Value}"));
+    }
+
+    [Fact]
+    public void Positional_parameters_continue_across_the_statements_of_a_batch()
+    {
+        var intents = SqlNormalizer.Intents("INSERT INTO a (x) VALUES (?); SELECT ?; INSERT INTO b (y) VALUES (?)",
+            [new TypedValue("?0", "Int32", "10"), new TypedValue("?1", "Int32", "15"), new TypedValue("?2", "Int32", "20")]);
+        Assert.Equal(["a x=10", "b y=20"], intents.Select(i => $"{i.Target} {i.Values[0].Name}={i.Values[0].Value}"));
+    }
+
+    [Fact]
+    public void A_write_after_a_with_clause_is_a_write_intent()
+    {
+        var statement = Assert.Single(SqlNormalizer.Parse("WITH old AS (SELECT id FROM items WHERE age > ?) DELETE FROM items WHERE id = ?"));
+        Assert.Equal("DELETE", statement.Verb);
+        Assert.Equal("items", statement.Table);
+        var intent = Assert.Single(SqlNormalizer.Intents("WITH old AS (SELECT id FROM items WHERE age > ?) DELETE FROM items WHERE id = ?",
+            [new TypedValue("?0", "Int32", "30"), new TypedValue("?1", "Int32", "7")]));
+        Assert.Equal("where:id=7", $"{intent.Values[0].Name}={intent.Values[0].Value}");
+    }
+
+    [Fact]
+    public void Qualified_where_columns_keep_their_names_and_other_conditions_stay_distinct()
+    {
+        var intent = Assert.Single(SqlNormalizer.Intents("UPDATE items AS i SET name = @p0 WHERE i.tenant_id = @p1 AND i.id = @p2 AND i.age > 3 AND i.size < 9",
+            [new TypedValue("@p0", "String", "x"), new TypedValue("@p1", "Int32", "1"), new TypedValue("@p2", "Int32", "2")]));
+        Assert.Equal(["name", "where:i.tenant_id", "where:i.id", "where#2", "where#3"], intent.Values.Select(v => v.Name));
+    }
+
+    [Fact]
+    public void Insert_without_a_column_list_names_values_by_position()
+    {
+        var intent = Assert.Single(SqlNormalizer.Intents("INSERT INTO log VALUES (@p0, @p1)",
+            [new TypedValue("@p0", "String", "a"), new TypedValue("@p1", "Int32", "2")]));
+        Assert.Equal(["#0=a", "#1=2"], intent.Values.Select(v => $"{v.Name}={v.Value}"));
+    }
+
+    [Fact]
     public void Multi_row_insert_suffixes_columns_by_row()
     {
         var intent = Assert.Single(SqlNormalizer.Intents("INSERT INTO t (a) VALUES (1), (2)", []));

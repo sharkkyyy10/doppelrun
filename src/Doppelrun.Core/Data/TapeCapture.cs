@@ -69,9 +69,12 @@ public static class TapeCapture
     {
         ArgumentNullException.ThrowIfNull(command);
         var list = new List<TypedValue>(command.Parameters.Count);
+        var ordinal = 0;
         foreach (DbParameter p in command.Parameters)
         {
-            list.Add(Values.Typed(string.IsNullOrEmpty(p.ParameterName) ? "?" : p.ParameterName, p.Value));
+            // Unnamed (positional) parameters are named by ordinal so that each one stays distinguishable in diffs.
+            list.Add(Values.Typed(string.IsNullOrEmpty(p.ParameterName) ? "?" + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture) : p.ParameterName, p.Value));
+            ordinal++;
         }
 
         return list;

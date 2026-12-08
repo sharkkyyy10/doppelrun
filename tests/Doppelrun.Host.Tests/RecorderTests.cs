@@ -118,6 +118,28 @@ public sealed class RecorderTests
         Assert.Empty(app.Sink.Items);
     }
 
+    private sealed class ChunkedContent(byte[] data) : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) => stream.WriteAsync(data).AsTask();
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = -1;
+            return false;
+        }
+    }
+
+    [Fact]
+    public async Task A_chunked_body_over_the_limit_is_still_read_in_full_by_the_app()
+    {
+        var payload = Encoding.UTF8.GetBytes(new string('y', 9_000));
+        await using var app = await TestApp.StartAsync(o => o.MaxBodyBytes = 4_096, a =>
+            a.MapPost("/echo", async (HttpRequest r) => Results.Text((await new StreamReader(r.Body).ReadToEndAsync()).Length.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        var response = await app.Client.PostAsync("/echo", new ChunkedContent(payload));
+        Assert.Equal("9000", await response.Content.ReadAsStringAsync());
+        await WaitForAsync(() => app.Services.GetRequiredService<DoppelrunCounters>().IneligibleCount == 1);
+    }
+
     [Fact]
     public async Task Unsampled_requests_pass_through_without_a_tape()
     {
