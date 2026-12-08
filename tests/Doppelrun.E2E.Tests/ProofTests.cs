@@ -84,11 +84,15 @@ public sealed class ProofTests(ITestOutputHelper output)
         using var outgoing = new OutgoingHttp();
         var taxBefore = tax.Calls;
         outgoing.Recording = true;
-        var mirrored = await SendAllAsync(client, plan, baseline: false);
+        // Paired design: every request is sent mirrored, then at once again with mirroring off, so both arms see the same
+        // machine state (garbage collections, background replays, other processes) and the difference is what
+        // Doppelrun adds to the request path.
+        var (mirrored, baseline) = await SendPairedAsync(client, plan);
         var scheduler = primary.Services.GetRequiredService<Scheduler>();
         await scheduler.WaitForIdleAsync(CancellationToken.None).WaitAsync(TimeSpan.FromMinutes(3));
         outgoing.Recording = false;
         var orderPosts = plan.Count(r => r.Method == "POST");
+        var primaryPosts = 2 * orderPosts;
         var taxCalls = tax.Calls - taxBefore;
 
         output.WriteLine("status after the mirrored pass: " + await (await client.SendAsync(Signed(HttpMethod.Get, "/_doppelrun/status"))).Content.ReadAsStringAsync());
@@ -98,13 +102,10 @@ public sealed class ProofTests(ITestOutputHelper output)
         var report = ReportJson.Deserialize(reportJson);
         output.WriteLine($"stats: candidate p50 {report.Stats.CandidateP50Ms} ms, p95 {report.Stats.CandidateP95Ms} ms, primary p50 {report.Stats.PrimaryP50Ms} ms");
 
-        // Baseline pass: the same requests, not eligible for mirroring, to measure what Doppelrun adds.
-        var baseline = await SendAllAsync(client, plan, baseline: true);
-
         // 1. No socket was opened by the candidate or the control twin: every outgoing request went to the tax
-        //    service, one per order the primary served, and the tax service saw exactly those.
-        Assert.Equal(orderPosts, taxCalls);
-        Assert.Equal(orderPosts, outgoing.Requests.Count);
+        //    service, one per order the primary served (mirrored and baseline), and the tax service saw exactly those.
+        Assert.Equal(primaryPosts, taxCalls);
+        Assert.Equal(primaryPosts, outgoing.Requests.Count);
         Assert.All(outgoing.Requests, u => Assert.StartsWith(tax.BaseUrl + "rate?country=", u.ToString(), StringComparison.Ordinal));
 
         // 2. Every exchange was compared, none failed.
@@ -136,18 +137,39 @@ public sealed class ProofTests(ITestOutputHelper output)
         // 3c. Unchanged endpoints have no findings.
         Assert.DoesNotContain(report.Findings, f => !f.Noisy && f.Endpoint is "/products/{id:int}" or "/orders/{id:int}");
 
-        // 4. Unloading v2 is verified.
+        // 4. Added latency for sampled requests, measured robustly: five rounds of 200 paired read-only requests with
+        //    mirroring live (candidate and control replays running in the background, as in production). Each round
+        //    gives an added p99; the median of the rounds is asserted, so one burst of machine noise cannot decide it.
+        var rounds = new List<(double AddedP50, double AddedP99)>();
+        for (var round = 0; round < 5; round++)
+        {
+            var m = new List<double>();
+            var b = new List<double>();
+            for (var i = 0; i < 200; i++)
+            {
+                var path = i % 2 == 0 ? "/products" : $"/products/{(i % 5) + 1}";
+                var trace = $"1a7e{round:x4}{i + 1:x24}";
+                var r = new TrafficRequest(i, "GET", path, null, trace);
+                m.Add(await TimeAsync(client, r, baseline: false));
+                b.Add(await TimeAsync(client, r, baseline: true));
+            }
+
+            rounds.Add((Repo.Percentile(m, 0.50) - Repo.Percentile(b, 0.50), Repo.Percentile(m, 0.99) - Repo.Percentile(b, 0.99)));
+        }
+
+        var added99 = rounds.Select(r => r.AddedP99).Order().ElementAt(2);
+        var added50 = rounds.Select(r => r.AddedP50).Order().ElementAt(2);
+
+        // 5. Unloading v2 is verified.
         var delete = await client.SendAsync(Signed(HttpMethod.Delete, "/_doppelrun/candidate"));
         using var deleted = JsonDocument.Parse(await delete.Content.ReadAsStringAsync());
         var unload = deleted.RootElement.GetProperty("unload");
         Assert.True(unload.GetProperty("unloaded").GetBoolean());
 
-        // 5. Added latency for sampled requests.
-        var added99 = Repo.Percentile(mirrored, 0.99) - Repo.Percentile(baseline, 0.99);
-        var added50 = Repo.Percentile(mirrored, 0.50) - Repo.Percentile(baseline, 0.50);
-        output.WriteLine($"primary latency, mirrored: p50 {Repo.Ms(Repo.Percentile(mirrored, 0.5))} ms, p99 {Repo.Ms(Repo.Percentile(mirrored, 0.99))} ms");
-        output.WriteLine($"primary latency, baseline: p50 {Repo.Ms(Repo.Percentile(baseline, 0.5))} ms, p99 {Repo.Ms(Repo.Percentile(baseline, 0.99))} ms");
-        output.WriteLine($"added latency: p50 {Repo.Ms(added50)} ms, p99 {Repo.Ms(added99)} ms; unload passes {unload.GetProperty("passes").GetInt32()}");
+        output.WriteLine($"primary latency over the run, mirrored: p50 {Repo.Ms(Repo.Percentile(mirrored, 0.5))} ms, p99 {Repo.Ms(Repo.Percentile(mirrored, 0.99))} ms");
+        output.WriteLine($"primary latency over the run, baseline: p50 {Repo.Ms(Repo.Percentile(baseline, 0.5))} ms, p99 {Repo.Ms(Repo.Percentile(baseline, 0.99))} ms");
+        output.WriteLine($"added latency per round (p99): {string.Join(", ", rounds.Select(r => Repo.Ms(r.AddedP99)))} ms");
+        output.WriteLine($"added latency: p50 {Repo.Ms(added50)} ms, p99 {Repo.Ms(added99)} ms (median of 5 rounds); unload passes {unload.GetProperty("passes").GetInt32()}");
         if (Environment.GetEnvironmentVariable("CI") == "true")
         {
             Assert.True(added99 <= 25, $"added p99 latency {Repo.Ms(added99)} ms exceeds 25 ms");
@@ -158,36 +180,43 @@ public sealed class ProofTests(ITestOutputHelper output)
         if (Environment.GetEnvironmentVariable("DOPPELRUN_WRITE_DEMO") == "1")
         {
             await File.WriteAllTextAsync(demo, reportJson);
-            await File.WriteAllTextAsync(Path.Combine(Repo.Root(), "docs/results/e2e.json"), Results(report, mirrored, baseline, unload.GetProperty("passes").GetInt32(), orderPosts));
+            await File.WriteAllTextAsync(Path.Combine(Repo.Root(), "docs/results/e2e.json"), Results(report, mirrored, baseline, rounds, unload.GetProperty("passes").GetInt32(), orderPosts));
         }
 
         Assert.Equal(ReportJson.MaskVolatile(await File.ReadAllTextAsync(demo)), ReportJson.MaskVolatile(reportJson));
     }
 
-    private static async Task<List<double>> SendAllAsync(HttpClient client, IReadOnlyList<TrafficRequest> plan, bool baseline)
+    private static async Task<(List<double> Mirrored, List<double> Baseline)> SendPairedAsync(HttpClient client, IReadOnlyList<TrafficRequest> plan)
     {
-        var times = new List<double>(plan.Count);
+        var mirrored = new List<double>(plan.Count);
+        var baseline = new List<double>(plan.Count);
         foreach (var r in plan)
         {
-            using var request = new HttpRequestMessage(new HttpMethod(r.Method), r.Path);
-            request.Headers.Add("traceparent", r.TraceParent);
-            if (baseline)
-            {
-                request.Headers.Add(Header, "1");
-            }
-
-            if (r.Json is not null)
-            {
-                request.Content = new StringContent(r.Json, Encoding.UTF8, "application/json");
-            }
-
-            var clock = Stopwatch.StartNew();
-            using var response = await client.SendAsync(request);
-            await response.Content.ReadAsByteArrayAsync();
-            times.Add(clock.Elapsed.TotalMilliseconds);
+            mirrored.Add(await TimeAsync(client, r, baseline: false));
+            baseline.Add(await TimeAsync(client, r, baseline: true));
         }
 
-        return times;
+        return (mirrored, baseline);
+    }
+
+    private static async Task<double> TimeAsync(HttpClient client, TrafficRequest r, bool baseline)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(r.Method), r.Path);
+        request.Headers.Add("traceparent", r.TraceParent);
+        if (baseline)
+        {
+            request.Headers.Add(Header, "1");
+        }
+
+        if (r.Json is not null)
+        {
+            request.Content = new StringContent(r.Json, Encoding.UTF8, "application/json");
+        }
+
+        var clock = Stopwatch.StartNew();
+        using var response = await client.SendAsync(request);
+        await response.Content.ReadAsByteArrayAsync();
+        return clock.Elapsed.TotalMilliseconds;
     }
 
     private static HttpRequestMessage Signed(HttpMethod method, string path, byte[]? body = null)
@@ -230,11 +259,12 @@ public sealed class ProofTests(ITestOutputHelper output)
         return stream.ToArray();
     }
 
-    private static string Results(Contracts.Report report, List<double> mirrored, List<double> baseline, int unloadPasses, int orders)
+    private static string Results(Contracts.Report report, List<double> mirrored, List<double> baseline, List<(double AddedP50, double AddedP99)> rounds, int unloadPasses, int orders)
     {
         var node = new JsonObject
         {
             ["source"] = "tests/Doppelrun.E2E.Tests/ProofTests.cs (DOPPELRUN_WRITE_DEMO=1)",
+            ["latency_method"] = "paired: each request sent mirrored, then immediately again with mirroring off, in one process; added latency is the median over 5 rounds of 200 paired read requests",
             ["requests"] = mirrored.Count,
             ["orders"] = orders,
             ["exchanges_compared"] = report.Exchanges,
@@ -248,8 +278,12 @@ public sealed class ProofTests(ITestOutputHelper output)
                 ["mirrored_p99"] = Math.Round(Repo.Percentile(mirrored, 0.99), 3),
                 ["baseline_p50"] = Math.Round(Repo.Percentile(baseline, 0.5), 3),
                 ["baseline_p99"] = Math.Round(Repo.Percentile(baseline, 0.99), 3),
-                ["added_p50"] = Math.Round(Repo.Percentile(mirrored, 0.5) - Repo.Percentile(baseline, 0.5), 3),
-                ["added_p99"] = Math.Round(Repo.Percentile(mirrored, 0.99) - Repo.Percentile(baseline, 0.99), 3),
+            },
+            ["added_ms"] = new JsonObject
+            {
+                ["p50_median_of_rounds"] = Math.Round(rounds.Select(r => r.AddedP50).Order().ElementAt(2), 3),
+                ["p99_median_of_rounds"] = Math.Round(rounds.Select(r => r.AddedP99).Order().ElementAt(2), 3),
+                ["p99_per_round"] = new JsonArray([.. rounds.Select(r => (JsonNode)Math.Round(r.AddedP99, 3))]),
             },
             ["candidate_ms"] = new JsonObject { ["p50"] = report.Stats.CandidateP50Ms, ["p95"] = report.Stats.CandidateP95Ms },
             ["unload_passes"] = unloadPasses,

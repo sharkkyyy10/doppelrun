@@ -7,8 +7,6 @@ export interface LatencyResults {
     mirrored_p99: number;
     baseline_p50: number;
     baseline_p99: number;
-    added_p50: number;
-    added_p99: number;
   };
 }
 

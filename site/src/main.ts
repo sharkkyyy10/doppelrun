@@ -65,7 +65,6 @@ if (viewerRoot && pick && fileInput) {
 
 const measured = document.getElementById("measured-root");
 if (measured) {
-  const p = results.primary_ms;
   const stat = (value: string, label: string): HTMLElement =>
     h(
       "div",
@@ -80,7 +79,10 @@ if (measured) {
       stat(`${results.exchanges_compared} / ${results.requests}`, "exchanges compared"),
       stat(String(results.candidate_errors), "candidate errors"),
       stat(String(results.regression_findings), "findings for 3 deliberate changes"),
-      stat(`${p.added_p99.toFixed(1)} ms`, "added p99 latency on the primary"),
+      stat(
+        `${results.added_ms.p99_median_of_rounds.toFixed(1)} ms`,
+        "added p99 latency on the primary (median of 5 rounds)",
+      ),
       stat(`${results.unload_passes}`, "GC passes to verify the unload"),
     ),
     h(
@@ -90,7 +92,7 @@ if (measured) {
       h(
         "figcaption",
         {},
-        `Primary latency at the client, ${results.machine}. Grey: mirroring off; green: every request mirrored into v2 and the control twin.`,
+        `Primary latency at the client, ${results.machine}. Grey: mirroring off; green: every request mirrored into v2 and the control twin. Requests are paired: each is sent mirrored, then at once again unmirrored.`,
       ),
     ),
   );

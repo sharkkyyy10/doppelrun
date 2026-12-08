@@ -2,20 +2,20 @@
   "doppelrun_report": 1,
   "candidate": {
     "label": "v2.0.0-rc1",
-    "sha": "7bcc6b79a6a8cb08f1f3de9a3afd5110d9dfdfeffa3e413ddd07bee66162fc36",
+    "sha": "ad66e5f8aa2e4df161a8751bff73db2c231d9244d3f5fcfa90d150971ae7a499",
     "scan_findings": [
       "noise: ShopApi references System.DateTime::get_UtcNow"
     ],
     "isolation_not_guaranteed": false
   },
-  "generated_at": "2026-12-08T00:15:42.0173399+00:00",
+  "generated_at": "2026-12-08T01:18:42.6702966+00:00",
   "exchanges": 300,
   "stats": {
     "candidate_errors": 0,
     "exchanges_with_findings": 179,
-    "candidate_p50_ms": 0.55,
-    "candidate_p95_ms": 2.33,
-    "primary_p50_ms": 0.87
+    "candidate_p50_ms": 0.62,
+    "candidate_p95_ms": 2.22,
+    "primary_p50_ms": 0.92
   },
   "findings": [
     {
@@ -24,8 +24,8 @@
       "signature": "body $.total changed",
       "noisy": false,
       "count": 9,
-      "first_seen": "2026-12-08T00:15:39.936311+00:00",
-      "last_seen": "2026-12-08T00:15:40.3653727+00:00",
+      "first_seen": "2026-12-08T01:18:40.4637207+00:00",
+      "last_seen": "2026-12-08T01:18:41.2513872+00:00",
       "examples": [
         {
           "exchange_id": "01352958000000000000000000000002",
@@ -38,8 +38,8 @@
             }
           ],
           "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":2,\"total\":8.92}",
-          "candidate_body": "{\"id\":2,\"total\":8.93}"
+          "primary_body": "{\"id\":3,\"total\":8.92}",
+          "candidate_body": "{\"id\":3,\"total\":8.93}"
         },
         {
           "exchange_id": "01352958000000000000000000000059",
@@ -52,8 +52,8 @@
             }
           ],
           "request_body": "{\"productId\":2,\"quantity\":1,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":33,\"total\":8.92}",
-          "candidate_body": "{\"id\":33,\"total\":8.93}"
+          "primary_body": "{\"id\":65,\"total\":8.92}",
+          "candidate_body": "{\"id\":65,\"total\":8.93}"
         },
         {
           "exchange_id": "0135295800000000000000000000007c",
@@ -66,8 +66,8 @@
             }
           ],
           "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":46,\"total\":8.92}",
-          "candidate_body": "{\"id\":46,\"total\":8.93}"
+          "primary_body": "{\"id\":91,\"total\":8.92}",
+          "candidate_body": "{\"id\":91,\"total\":8.93}"
         }
       ]
     },
@@ -77,8 +77,8 @@
       "signature": "intent INSERT Orders CreatedAt changed",
       "noisy": true,
       "count": 110,
-      "first_seen": "2026-12-08T00:15:39.8353126+00:00",
-      "last_seen": "2026-12-08T00:15:40.3743636+00:00",
+      "first_seen": "2026-12-08T01:18:40.3666342+00:00",
+      "last_seen": "2026-12-08T01:18:41.2674795+00:00",
       "examples": [
         {
           "exchange_id": "01352958000000000000000000000001",
@@ -86,8 +86,8 @@
           "changes": [
             {
               "field": "CreatedAt",
-              "primary": "2026-12-08T00:15:39.9084611Z",
-              "candidate": "2026-12-08T00:15:39.8353126Z"
+              "primary": "2026-12-08T01:18:40.4312090Z",
+              "candidate": "2026-12-08T01:18:40.3666342Z"
             }
           ],
           "request_body": "{\"productId\":3,\"quantity\":3,\"country\":\"FR\"}",
@@ -100,13 +100,13 @@
           "changes": [
             {
               "field": "CreatedAt",
-              "primary": "2026-12-08T00:15:39.9400792Z",
-              "candidate": "2026-12-08T00:15:39.9363110Z"
+              "primary": "2026-12-08T01:18:40.4660772Z",
+              "candidate": "2026-12-08T01:18:40.4637207Z"
             }
           ],
           "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":2,\"total\":8.92}",
-          "candidate_body": "{\"id\":2,\"total\":8.93}"
+          "primary_body": "{\"id\":3,\"total\":8.92}",
+          "candidate_body": "{\"id\":3,\"total\":8.93}"
         },
         {
           "exchange_id": "01352958000000000000000000000003",
@@ -114,13 +114,13 @@
           "changes": [
             {
               "field": "CreatedAt",
-              "primary": "2026-12-08T00:15:39.9431906Z",
-              "candidate": "2026-12-08T00:15:39.9412853Z"
+              "primary": "2026-12-08T01:18:40.4716035Z",
+              "candidate": "2026-12-08T01:18:40.4702200Z"
             }
           ],
           "request_body": "{\"productId\":5,\"quantity\":3,\"country\":\"FR\"}",
-          "primary_body": "{\"id\":3,\"total\":14.76}",
-          "candidate_body": "{\"id\":3,\"total\":14.76}"
+          "primary_body": "{\"id\":5,\"total\":14.76}",
+          "candidate_body": "{\"id\":5,\"total\":14.76}"
         }
       ]
     },
@@ -130,8 +130,8 @@
       "signature": "intent INSERT Orders Total changed",
       "noisy": false,
       "count": 9,
-      "first_seen": "2026-12-08T00:15:39.936311+00:00",
-      "last_seen": "2026-12-08T00:15:40.3653727+00:00",
+      "first_seen": "2026-12-08T01:18:40.4637207+00:00",
+      "last_seen": "2026-12-08T01:18:41.2513872+00:00",
       "examples": [
         {
           "exchange_id": "01352958000000000000000000000002",
@@ -144,8 +144,8 @@
             }
           ],
           "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":2,\"total\":8.92}",
-          "candidate_body": "{\"id\":2,\"total\":8.93}"
+          "primary_body": "{\"id\":3,\"total\":8.92}",
+          "candidate_body": "{\"id\":3,\"total\":8.93}"
         },
         {
           "exchange_id": "01352958000000000000000000000059",
@@ -158,8 +158,8 @@
             }
           ],
           "request_body": "{\"productId\":2,\"quantity\":1,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":33,\"total\":8.92}",
-          "candidate_body": "{\"id\":33,\"total\":8.93}"
+          "primary_body": "{\"id\":65,\"total\":8.92}",
+          "candidate_body": "{\"id\":65,\"total\":8.93}"
         },
         {
           "exchange_id": "0135295800000000000000000000007c",
@@ -172,8 +172,8 @@
             }
           ],
           "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":46,\"total\":8.92}",
-          "candidate_body": "{\"id\":46,\"total\":8.93}"
+          "primary_body": "{\"id\":91,\"total\":8.92}",
+          "candidate_body": "{\"id\":91,\"total\":8.93}"
         }
       ]
     },
@@ -183,8 +183,8 @@
       "signature": "intent UPDATE Products added",
       "noisy": false,
       "count": 110,
-      "first_seen": "2026-12-08T00:15:39.8353126+00:00",
-      "last_seen": "2026-12-08T00:15:40.3743636+00:00",
+      "first_seen": "2026-12-08T01:18:40.3666342+00:00",
+      "last_seen": "2026-12-08T01:18:41.2674795+00:00",
       "examples": [
         {
           "exchange_id": "01352958000000000000000000000001",
@@ -225,8 +225,8 @@
             }
           ],
           "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
-          "primary_body": "{\"id\":2,\"total\":8.92}",
-          "candidate_body": "{\"id\":2,\"total\":8.93}"
+          "primary_body": "{\"id\":3,\"total\":8.92}",
+          "candidate_body": "{\"id\":3,\"total\":8.93}"
         },
         {
           "exchange_id": "01352958000000000000000000000003",
@@ -246,8 +246,8 @@
             }
           ],
           "request_body": "{\"productId\":5,\"quantity\":3,\"country\":\"FR\"}",
-          "primary_body": "{\"id\":3,\"total\":14.76}",
-          "candidate_body": "{\"id\":3,\"total\":14.76}"
+          "primary_body": "{\"id\":5,\"total\":14.76}",
+          "candidate_body": "{\"id\":5,\"total\":14.76}"
         }
       ]
     },
@@ -257,8 +257,8 @@
       "signature": "body $.servedAt changed",
       "noisy": true,
       "count": 60,
-      "first_seen": "2026-12-08T00:15:39.9554609+00:00",
-      "last_seen": "2026-12-08T00:15:40.3377547+00:00",
+      "first_seen": "2026-12-08T01:18:40.4957011+00:00",
+      "last_seen": "2026-12-08T01:18:41.2300762+00:00",
       "examples": [
         {
           "exchange_id": "0135295800000000000000000000000b",
@@ -266,12 +266,12 @@
           "changes": [
             {
               "field": "$.servedAt",
-              "primary": "\"2026-12-08T00:15:39.9572809Z\"",
-              "candidate": "\"2026-12-08T00:15:41.7380083Z\""
+              "primary": "\"2026-12-08T01:18:40.4969543Z\"",
+              "candidate": "\"2026-12-08T01:18:42.4029352Z\""
             }
           ],
-          "primary_body": "{\"id\":4,\"productId\":4,\"quantity\":2,\"total\":5.85,\"createdAt\":\"2026-12-08T00:15:39.945304\",\"servedAt\":\"2026-12-08T00:15:39.9572809Z\"}",
-          "candidate_body": "{\"id\":4,\"productId\":4,\"quantity\":2,\"total\":5.85,\"createdAt\":\"2026-12-08T00:15:39.945304\",\"servedAt\":\"2026-12-08T00:15:41.7380083Z\"}"
+          "primary_body": "{\"id\":4,\"productId\":4,\"quantity\":3,\"total\":8.92,\"createdAt\":\"2026-12-08T01:18:40.4692667\",\"servedAt\":\"2026-12-08T01:18:40.4969543Z\"}",
+          "candidate_body": "{\"id\":4,\"productId\":4,\"quantity\":3,\"total\":8.92,\"createdAt\":\"2026-12-08T01:18:40.4692667\",\"servedAt\":\"2026-12-08T01:18:42.4029352Z\"}"
         },
         {
           "exchange_id": "01352958000000000000000000000013",
@@ -279,12 +279,12 @@
           "changes": [
             {
               "field": "$.servedAt",
-              "primary": "\"2026-12-08T00:15:39.9744325Z\"",
-              "candidate": "\"2026-12-08T00:15:41.8067627Z\""
+              "primary": "\"2026-12-08T01:18:40.5251338Z\"",
+              "candidate": "\"2026-12-08T01:18:42.4675648Z\""
             }
           ],
-          "primary_body": "{\"id\":1,\"productId\":3,\"quantity\":3,\"total\":111.6,\"createdAt\":\"2026-12-08T00:15:39.9084611\",\"servedAt\":\"2026-12-08T00:15:39.9744325Z\"}",
-          "candidate_body": "{\"id\":1,\"productId\":3,\"quantity\":3,\"total\":111.6,\"createdAt\":\"2026-12-08T00:15:39.9084611\",\"servedAt\":\"2026-12-08T00:15:41.8067627Z\"}"
+          "primary_body": "{\"id\":1,\"productId\":3,\"quantity\":3,\"total\":111.6,\"createdAt\":\"2026-12-08T01:18:40.431209\",\"servedAt\":\"2026-12-08T01:18:40.5251338Z\"}",
+          "candidate_body": "{\"id\":1,\"productId\":3,\"quantity\":3,\"total\":111.6,\"createdAt\":\"2026-12-08T01:18:40.431209\",\"servedAt\":\"2026-12-08T01:18:42.4675648Z\"}"
         },
         {
           "exchange_id": "01352958000000000000000000000014",
@@ -292,12 +292,12 @@
           "changes": [
             {
               "field": "$.servedAt",
-              "primary": "\"2026-12-08T00:15:39.975442Z\"",
-              "candidate": "\"2026-12-08T00:15:41.8076958Z\""
+              "primary": "\"2026-12-08T01:18:40.5265697Z\"",
+              "candidate": "\"2026-12-08T01:18:42.4682886Z\""
             }
           ],
-          "primary_body": "{\"id\":8,\"productId\":2,\"quantity\":2,\"total\":18.15,\"createdAt\":\"2026-12-08T00:15:39.9663191\",\"servedAt\":\"2026-12-08T00:15:39.975442Z\"}",
-          "candidate_body": "{\"id\":8,\"productId\":2,\"quantity\":2,\"total\":18.15,\"createdAt\":\"2026-12-08T00:15:39.9663191\",\"servedAt\":\"2026-12-08T00:15:41.8076958Z\"}"
+          "primary_body": "{\"id\":8,\"productId\":4,\"quantity\":2,\"total\":5.85,\"createdAt\":\"2026-12-08T01:18:40.4773688\",\"servedAt\":\"2026-12-08T01:18:40.5265697Z\"}",
+          "candidate_body": "{\"id\":8,\"productId\":4,\"quantity\":2,\"total\":5.85,\"createdAt\":\"2026-12-08T01:18:40.4773688\",\"servedAt\":\"2026-12-08T01:18:42.4682886Z\"}"
         }
       ]
     },
@@ -307,8 +307,8 @@
       "signature": "body $[*].currency added",
       "noisy": false,
       "count": 69,
-      "first_seen": "2026-12-08T00:15:39.9547255+00:00",
-      "last_seen": "2026-12-08T00:15:40.369684+00:00",
+      "first_seen": "2026-12-08T01:18:40.4942107+00:00",
+      "last_seen": "2026-12-08T01:18:41.2586781+00:00",
       "examples": [
         {
           "exchange_id": "0135295800000000000000000000000a",

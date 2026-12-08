@@ -101,8 +101,9 @@
         <div id="measured-root" class="measured"></div>
         <p class="source">
           Source: <code>docs/results/e2e.json</code>, written by <code>tests/Doppelrun.E2E.Tests</code> with
-          <code>DOPPELRUN_WRITE_DEMO=1</code>. Primary latency is measured at the client, mirrored versus the same 300
-          requests with mirroring off, in one process. CI fails the run if the added p99 exceeds 25 ms.
+          <code>DOPPELRUN_WRITE_DEMO=1</code>. Latency is measured at the client with paired requests: each is sent
+          mirrored, then at once again with mirroring off, in one process. The added p99 is the median of five rounds of
+          200 paired requests; CI fails the run above 25 ms.
         </p>
       </section>
 

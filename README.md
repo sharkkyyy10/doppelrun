@@ -17,7 +17,9 @@ deployment.
 `tests/Doppelrun.E2E.Tests` hosts ShopApi v1 with Doppelrun, pushes ShopApi v2 through the signed admin endpoint and
 sends 300 deterministic requests. v2 has three deliberate changes: totals round half away from zero, orders reserve
 stock with a new `UPDATE`, and product listings gain a `currency` field. From `docs/results/e2e.json` and
-`site/public/demo/report.json` (16 cores, Linux, .NET 10.0.15):
+`site/public/demo/report.json` (16 cores, Linux, .NET 10.0.15). Latency is measured with paired requests: each is sent
+mirrored, then at once again with mirroring off, so both see the same machine state; the difference is what Doppelrun
+adds to the request path (the CPU that replays use in the background is a separate cost, see the limits):
 
 | | |
 |---|---|
@@ -25,10 +27,10 @@ stock with a new `UPDATE`, and product listings gain a `currency` field. From `d
 | Findings | 4 signatures for the 3 changes (the rounding change shows in the response and in the `INSERT`), each one-cent total change exact |
 | Masked as noise by the control twin | 2: `servedAt` (served by v1 and v2) and the order's `CreatedAt` |
 | Outgoing requests made by the candidate or control twin | 0 (checked with a `DiagnosticListener` on `System.Net.Http`) |
-| Primary latency, p50 / p99, mirrored | 1.047 ms / 6.473 ms |
-| Primary latency, p50 / p99, same requests not mirrored | 0.561 ms / 2.001 ms |
-| Added latency, p50 / p99 | 0.486 ms / 4.472 ms (CI fails above 25 ms at p99) |
-| Candidate replay time, p50 / p95 | 0.55 ms / 2.33 ms |
+| Primary latency over the 300 requests, p50 / p99, mirrored | 1.106 ms / 5.45 ms |
+| The same requests sent again at once with mirroring off, p50 / p99 | 0.986 ms / 3.221 ms |
+| Added latency, p50 / p99 (median of 5 rounds of 200 paired requests) | 0.075 ms / 0.933 ms; per-round p99: 1.632, 0.933, 0.517, 1.475, −0.704 ms (CI fails above 25 ms) |
+| Candidate replay time, p50 / p95 | 0.62 ms / 2.22 ms |
 | Unload verified after | 2 garbage-collection passes |
 
 ## Quickstart
