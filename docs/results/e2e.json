@@ -1,0 +1,24 @@
+{
+  "source": "tests/Doppelrun.E2E.Tests/ProofTests.cs (DOPPELRUN_WRITE_DEMO=1)",
+  "requests": 300,
+  "orders": 110,
+  "exchanges_compared": 300,
+  "candidate_errors": 0,
+  "regression_findings": 4,
+  "noisy_findings": 2,
+  "noise_masks": 2,
+  "primary_ms": {
+    "mirrored_p50": 1.047,
+    "mirrored_p99": 6.473,
+    "baseline_p50": 0.561,
+    "baseline_p99": 2.001,
+    "added_p50": 0.486,
+    "added_p99": 4.472
+  },
+  "candidate_ms": {
+    "p50": 0.55,
+    "p95": 2.33
+  },
+  "unload_passes": 2,
+  "machine": "16 cores, Kali GNU/Linux Rolling, .NET 10.0.15"
+}

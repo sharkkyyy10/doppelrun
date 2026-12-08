@@ -1,1 +1,434 @@
-{ "doppelrun_report": 1, "candidate": { "label": "skeleton" }, "exchanges": 0, "findings": [] }
+{
+  "doppelrun_report": 1,
+  "candidate": {
+    "label": "v2.0.0-rc1",
+    "sha": "7bcc6b79a6a8cb08f1f3de9a3afd5110d9dfdfeffa3e413ddd07bee66162fc36",
+    "scan_findings": [
+      "noise: ShopApi references System.DateTime::get_UtcNow"
+    ],
+    "isolation_not_guaranteed": false
+  },
+  "generated_at": "2026-12-08T00:15:42.0173399+00:00",
+  "exchanges": 300,
+  "stats": {
+    "candidate_errors": 0,
+    "exchanges_with_findings": 179,
+    "candidate_p50_ms": 0.55,
+    "candidate_p95_ms": 2.33,
+    "primary_p50_ms": 0.87
+  },
+  "findings": [
+    {
+      "endpoint": "/orders",
+      "kind": "response",
+      "signature": "body $.total changed",
+      "noisy": false,
+      "count": 9,
+      "first_seen": "2026-12-08T00:15:39.936311+00:00",
+      "last_seen": "2026-12-08T00:15:40.3653727+00:00",
+      "examples": [
+        {
+          "exchange_id": "01352958000000000000000000000002",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "$.total",
+              "primary": "8.92",
+              "candidate": "8.93"
+            }
+          ],
+          "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":2,\"total\":8.92}",
+          "candidate_body": "{\"id\":2,\"total\":8.93}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000059",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "$.total",
+              "primary": "8.92",
+              "candidate": "8.93"
+            }
+          ],
+          "request_body": "{\"productId\":2,\"quantity\":1,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":33,\"total\":8.92}",
+          "candidate_body": "{\"id\":33,\"total\":8.93}"
+        },
+        {
+          "exchange_id": "0135295800000000000000000000007c",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "$.total",
+              "primary": "8.92",
+              "candidate": "8.93"
+            }
+          ],
+          "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":46,\"total\":8.92}",
+          "candidate_body": "{\"id\":46,\"total\":8.93}"
+        }
+      ]
+    },
+    {
+      "endpoint": "/orders",
+      "kind": "intent",
+      "signature": "intent INSERT Orders CreatedAt changed",
+      "noisy": true,
+      "count": 110,
+      "first_seen": "2026-12-08T00:15:39.8353126+00:00",
+      "last_seen": "2026-12-08T00:15:40.3743636+00:00",
+      "examples": [
+        {
+          "exchange_id": "01352958000000000000000000000001",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "CreatedAt",
+              "primary": "2026-12-08T00:15:39.9084611Z",
+              "candidate": "2026-12-08T00:15:39.8353126Z"
+            }
+          ],
+          "request_body": "{\"productId\":3,\"quantity\":3,\"country\":\"FR\"}",
+          "primary_body": "{\"id\":1,\"total\":111.60}",
+          "candidate_body": "{\"id\":1,\"total\":111.60}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000002",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "CreatedAt",
+              "primary": "2026-12-08T00:15:39.9400792Z",
+              "candidate": "2026-12-08T00:15:39.9363110Z"
+            }
+          ],
+          "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":2,\"total\":8.92}",
+          "candidate_body": "{\"id\":2,\"total\":8.93}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000003",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "CreatedAt",
+              "primary": "2026-12-08T00:15:39.9431906Z",
+              "candidate": "2026-12-08T00:15:39.9412853Z"
+            }
+          ],
+          "request_body": "{\"productId\":5,\"quantity\":3,\"country\":\"FR\"}",
+          "primary_body": "{\"id\":3,\"total\":14.76}",
+          "candidate_body": "{\"id\":3,\"total\":14.76}"
+        }
+      ]
+    },
+    {
+      "endpoint": "/orders",
+      "kind": "intent",
+      "signature": "intent INSERT Orders Total changed",
+      "noisy": false,
+      "count": 9,
+      "first_seen": "2026-12-08T00:15:39.936311+00:00",
+      "last_seen": "2026-12-08T00:15:40.3653727+00:00",
+      "examples": [
+        {
+          "exchange_id": "01352958000000000000000000000002",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "Total",
+              "primary": "8.92",
+              "candidate": "8.93"
+            }
+          ],
+          "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":2,\"total\":8.92}",
+          "candidate_body": "{\"id\":2,\"total\":8.93}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000059",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "Total",
+              "primary": "8.92",
+              "candidate": "8.93"
+            }
+          ],
+          "request_body": "{\"productId\":2,\"quantity\":1,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":33,\"total\":8.92}",
+          "candidate_body": "{\"id\":33,\"total\":8.93}"
+        },
+        {
+          "exchange_id": "0135295800000000000000000000007c",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "Total",
+              "primary": "8.92",
+              "candidate": "8.93"
+            }
+          ],
+          "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":46,\"total\":8.92}",
+          "candidate_body": "{\"id\":46,\"total\":8.93}"
+        }
+      ]
+    },
+    {
+      "endpoint": "/orders",
+      "kind": "intent",
+      "signature": "intent UPDATE Products added",
+      "noisy": false,
+      "count": 110,
+      "first_seen": "2026-12-08T00:15:39.8353126+00:00",
+      "last_seen": "2026-12-08T00:15:40.3743636+00:00",
+      "examples": [
+        {
+          "exchange_id": "01352958000000000000000000000001",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "statement",
+              "candidate": "UPDATE Products SET Stock = Stock - ? WHERE Id = ?"
+            },
+            {
+              "field": "Stock",
+              "candidate": "Stock - 3"
+            },
+            {
+              "field": "where:Id",
+              "candidate": "3"
+            }
+          ],
+          "request_body": "{\"productId\":3,\"quantity\":3,\"country\":\"FR\"}",
+          "primary_body": "{\"id\":1,\"total\":111.60}",
+          "candidate_body": "{\"id\":1,\"total\":111.60}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000002",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "statement",
+              "candidate": "UPDATE Products SET Stock = Stock - ? WHERE Id = ?"
+            },
+            {
+              "field": "Stock",
+              "candidate": "Stock - 3"
+            },
+            {
+              "field": "where:Id",
+              "candidate": "4"
+            }
+          ],
+          "request_body": "{\"productId\":4,\"quantity\":3,\"country\":\"DE\"}",
+          "primary_body": "{\"id\":2,\"total\":8.92}",
+          "candidate_body": "{\"id\":2,\"total\":8.93}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000003",
+          "request": "POST /orders",
+          "changes": [
+            {
+              "field": "statement",
+              "candidate": "UPDATE Products SET Stock = Stock - ? WHERE Id = ?"
+            },
+            {
+              "field": "Stock",
+              "candidate": "Stock - 3"
+            },
+            {
+              "field": "where:Id",
+              "candidate": "5"
+            }
+          ],
+          "request_body": "{\"productId\":5,\"quantity\":3,\"country\":\"FR\"}",
+          "primary_body": "{\"id\":3,\"total\":14.76}",
+          "candidate_body": "{\"id\":3,\"total\":14.76}"
+        }
+      ]
+    },
+    {
+      "endpoint": "/orders/{id:int}",
+      "kind": "response",
+      "signature": "body $.servedAt changed",
+      "noisy": true,
+      "count": 60,
+      "first_seen": "2026-12-08T00:15:39.9554609+00:00",
+      "last_seen": "2026-12-08T00:15:40.3377547+00:00",
+      "examples": [
+        {
+          "exchange_id": "0135295800000000000000000000000b",
+          "request": "GET /orders/4",
+          "changes": [
+            {
+              "field": "$.servedAt",
+              "primary": "\"2026-12-08T00:15:39.9572809Z\"",
+              "candidate": "\"2026-12-08T00:15:41.7380083Z\""
+            }
+          ],
+          "primary_body": "{\"id\":4,\"productId\":4,\"quantity\":2,\"total\":5.85,\"createdAt\":\"2026-12-08T00:15:39.945304\",\"servedAt\":\"2026-12-08T00:15:39.9572809Z\"}",
+          "candidate_body": "{\"id\":4,\"productId\":4,\"quantity\":2,\"total\":5.85,\"createdAt\":\"2026-12-08T00:15:39.945304\",\"servedAt\":\"2026-12-08T00:15:41.7380083Z\"}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000013",
+          "request": "GET /orders/1",
+          "changes": [
+            {
+              "field": "$.servedAt",
+              "primary": "\"2026-12-08T00:15:39.9744325Z\"",
+              "candidate": "\"2026-12-08T00:15:41.8067627Z\""
+            }
+          ],
+          "primary_body": "{\"id\":1,\"productId\":3,\"quantity\":3,\"total\":111.6,\"createdAt\":\"2026-12-08T00:15:39.9084611\",\"servedAt\":\"2026-12-08T00:15:39.9744325Z\"}",
+          "candidate_body": "{\"id\":1,\"productId\":3,\"quantity\":3,\"total\":111.6,\"createdAt\":\"2026-12-08T00:15:39.9084611\",\"servedAt\":\"2026-12-08T00:15:41.8067627Z\"}"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000014",
+          "request": "GET /orders/8",
+          "changes": [
+            {
+              "field": "$.servedAt",
+              "primary": "\"2026-12-08T00:15:39.975442Z\"",
+              "candidate": "\"2026-12-08T00:15:41.8076958Z\""
+            }
+          ],
+          "primary_body": "{\"id\":8,\"productId\":2,\"quantity\":2,\"total\":18.15,\"createdAt\":\"2026-12-08T00:15:39.9663191\",\"servedAt\":\"2026-12-08T00:15:39.975442Z\"}",
+          "candidate_body": "{\"id\":8,\"productId\":2,\"quantity\":2,\"total\":18.15,\"createdAt\":\"2026-12-08T00:15:39.9663191\",\"servedAt\":\"2026-12-08T00:15:41.8076958Z\"}"
+        }
+      ]
+    },
+    {
+      "endpoint": "/products",
+      "kind": "response",
+      "signature": "body $[*].currency added",
+      "noisy": false,
+      "count": 69,
+      "first_seen": "2026-12-08T00:15:39.9547255+00:00",
+      "last_seen": "2026-12-08T00:15:40.369684+00:00",
+      "examples": [
+        {
+          "exchange_id": "0135295800000000000000000000000a",
+          "request": "GET /products",
+          "changes": [
+            {
+              "field": "$[0].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[1].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[2].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[3].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[4].currency",
+              "candidate": "\"EUR\""
+            }
+          ],
+          "primary_body": "[{\"id\":1,\"name\":\"Kettle\",\"price\":24.99},{\"id\":2,\"name\":\"Mug\",\"price\":7.5},{\"id\":3,\"name\":\"Teapot\",\"price\":31.0},{\"id\":4,\"name\":\"Spoon\",\"price\":2.5},{\"id\":5,\"name\":\"Cup\",\"price\":4.1}]",
+          "candidate_body": "[{\"id\":1,\"name\":\"Kettle\",\"price\":24.99,\"currency\":\"EUR\"},{\"id\":2,\"name\":\"Mug\",\"price\":7.5,\"currency\":\"EUR\"},{\"id\":3,\"name\":\"Teapot\",\"price\":31.0,\"currency\":\"EUR\"},{\"id\":4,\"name\":\"Spoon\",\"price\":2.5,\"currency\":\"EUR\"},{\"id\":5,\"name\":\"Cup\",\"price\":4.1,\"currency\":\"EUR\"}]"
+        },
+        {
+          "exchange_id": "0135295800000000000000000000000c",
+          "request": "GET /products",
+          "changes": [
+            {
+              "field": "$[0].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[1].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[2].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[3].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[4].currency",
+              "candidate": "\"EUR\""
+            }
+          ],
+          "primary_body": "[{\"id\":1,\"name\":\"Kettle\",\"price\":24.99},{\"id\":2,\"name\":\"Mug\",\"price\":7.5},{\"id\":3,\"name\":\"Teapot\",\"price\":31.0},{\"id\":4,\"name\":\"Spoon\",\"price\":2.5},{\"id\":5,\"name\":\"Cup\",\"price\":4.1}]",
+          "candidate_body": "[{\"id\":1,\"name\":\"Kettle\",\"price\":24.99,\"currency\":\"EUR\"},{\"id\":2,\"name\":\"Mug\",\"price\":7.5,\"currency\":\"EUR\"},{\"id\":3,\"name\":\"Teapot\",\"price\":31.0,\"currency\":\"EUR\"},{\"id\":4,\"name\":\"Spoon\",\"price\":2.5,\"currency\":\"EUR\"},{\"id\":5,\"name\":\"Cup\",\"price\":4.1,\"currency\":\"EUR\"}]"
+        },
+        {
+          "exchange_id": "01352958000000000000000000000012",
+          "request": "GET /products",
+          "changes": [
+            {
+              "field": "$[0].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[1].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[2].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[3].currency",
+              "candidate": "\"EUR\""
+            },
+            {
+              "field": "$[4].currency",
+              "candidate": "\"EUR\""
+            }
+          ],
+          "primary_body": "[{\"id\":1,\"name\":\"Kettle\",\"price\":24.99},{\"id\":2,\"name\":\"Mug\",\"price\":7.5},{\"id\":3,\"name\":\"Teapot\",\"price\":31.0},{\"id\":4,\"name\":\"Spoon\",\"price\":2.5},{\"id\":5,\"name\":\"Cup\",\"price\":4.1}]",
+          "candidate_body": "[{\"id\":1,\"name\":\"Kettle\",\"price\":24.99,\"currency\":\"EUR\"},{\"id\":2,\"name\":\"Mug\",\"price\":7.5,\"currency\":\"EUR\"},{\"id\":3,\"name\":\"Teapot\",\"price\":31.0,\"currency\":\"EUR\"},{\"id\":4,\"name\":\"Spoon\",\"price\":2.5,\"currency\":\"EUR\"},{\"id\":5,\"name\":\"Cup\",\"price\":4.1,\"currency\":\"EUR\"}]"
+        }
+      ]
+    }
+  ],
+  "endpoints": [
+    {
+      "endpoint": "/orders",
+      "exchanges": 110,
+      "findings": 3
+    },
+    {
+      "endpoint": "/orders/{id:int}",
+      "exchanges": 60,
+      "findings": 0
+    },
+    {
+      "endpoint": "/products",
+      "exchanges": 69,
+      "findings": 1
+    },
+    {
+      "endpoint": "/products/{id:int}",
+      "exchanges": 61,
+      "findings": 0
+    }
+  ],
+  "noise": [
+    {
+      "endpoint": "/orders",
+      "path": "intent INSERT Orders.CreatedAt",
+      "observations": 110
+    },
+    {
+      "endpoint": "/orders/{id:int}",
+      "path": "body $.servedAt",
+      "observations": 60
+    }
+  ]
+}

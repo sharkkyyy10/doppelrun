@@ -110,7 +110,7 @@ internal sealed class Scheduler : BackgroundService, IExchangeSink
 
         exchange.Candidate = response;
         var failed = response.Error is not null;
-        _breaker.Record(failed, response.ElapsedMs, exchange.Tape.ElapsedMs);
+        _breaker.Record(failed, response.ElapsedMs, exchange.Tape.ElapsedMs, warmup: candidate.IsWarmup(exchange.Endpoint));
         if (_source.Control is { } control)
         {
             exchange.Control = await ExecuteAsync(control, exchange, stoppingToken).ConfigureAwait(false);

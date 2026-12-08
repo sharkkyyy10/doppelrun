@@ -9,7 +9,7 @@ namespace Doppelrun.Core.Report;
 /// <summary>Reads and writes report JSON (snake_case, enums as snake_case strings, indented).</summary>
 public static partial class ReportJson
 {
-    private static readonly HashSet<string> VolatileKeys = new(StringComparer.Ordinal) { "generated_at", "first_seen", "last_seen" };
+    private static readonly HashSet<string> VolatileKeys = new(StringComparer.Ordinal) { "generated_at", "first_seen", "last_seen", "sha" };
 
     /// <summary>Serializer options for report JSON.</summary>
     public static JsonSerializerOptions Options { get; } = new()
@@ -31,7 +31,8 @@ public static partial class ReportJson
         JsonSerializer.Deserialize<Contracts.Report>(json, Options) ?? throw new JsonException("empty report");
 
     /// <summary>
-    /// Masks everything that differs between two runs of the same traffic: generation and first/last-seen instants,
+    /// Masks everything that differs between two runs of the same traffic: generation and first/last-seen instants, the
+    /// upload hash (it depends on the build machine),
     /// timing statistics (<c>*_ms</c>) and ISO-8601 timestamps inside strings. Used to check that a committed report is reproducible.
     /// </summary>
     public static string MaskVolatile(string json)

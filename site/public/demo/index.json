@@ -1,1 +1,8 @@
-{ "reports": [{ "file": "report.json", "label": "Skeleton report (replaced by the end-to-end run)" }] }
+{
+  "reports": [
+    {
+      "file": "report.json",
+      "label": "ShopApi v2.0.0-rc1 rehearsing inside v1 (300 requests, end-to-end test)"
+    }
+  ]
+}

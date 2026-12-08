@@ -229,12 +229,43 @@ public sealed class BreakerAndBudgetTests
     public void The_breaker_opens_when_candidate_p95_exceeds_five_times_the_primary(double candidateMs, bool opens)
     {
         var breaker = new CircuitBreaker(new FakeTimeProvider());
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < CircuitBreaker.Window - 1; i++)
         {
             breaker.Record(false, candidateMs, 10);
         }
 
+        Assert.Equal(BreakerState.Closed, breaker.State);
+        breaker.Record(false, candidateMs, 10);
         Assert.Equal(opens ? BreakerState.Open : BreakerState.Closed, breaker.State);
+    }
+
+    [Fact]
+    public void A_fixed_replay_overhead_on_a_fast_endpoint_does_not_open_the_breaker()
+    {
+        var breaker = new CircuitBreaker(new FakeTimeProvider());
+        for (var i = 0; i < CircuitBreaker.Window; i++)
+        {
+            breaker.Record(false, 3, 0.3);
+        }
+
+        Assert.Equal(BreakerState.Closed, breaker.State);
+    }
+
+    [Fact]
+    public void Warm_up_exchanges_never_count_towards_latency()
+    {
+        var breaker = new CircuitBreaker(new FakeTimeProvider());
+        for (var i = 0; i < 10; i++)
+        {
+            breaker.Record(false, 900, 1, warmup: true);
+        }
+
+        for (var i = 0; i < CircuitBreaker.Window; i++)
+        {
+            breaker.Record(false, 2, 1);
+        }
+
+        Assert.Equal(BreakerState.Closed, breaker.State);
     }
 
     [Fact]

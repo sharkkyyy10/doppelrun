@@ -124,7 +124,10 @@ public sealed class ReportTests
     [Fact]
     public void Masking_removes_instants_timings_and_embedded_timestamps()
     {
-        var masked = ReportJson.MaskVolatile(ReportJson.Serialize(BuildSample()));
+        var report = BuildSample();
+        var withSha = new Contracts.Report { Candidate = new CandidateInfo { Label = "v2", Sha = "abc123" }, Stats = report.Stats, Findings = report.Findings, GeneratedAt = report.GeneratedAt };
+        Assert.Contains("\"sha\": \"<masked>\"", ReportJson.MaskVolatile(ReportJson.Serialize(withSha)), StringComparison.Ordinal);
+        var masked = ReportJson.MaskVolatile(ReportJson.Serialize(report));
         Assert.DoesNotContain("2026-12-01T", masked, StringComparison.Ordinal);
         Assert.Contains("\"generated_at\": \"<masked>\"", masked, StringComparison.Ordinal);
         Assert.Contains("\"candidate_p50_ms\": 0", masked, StringComparison.Ordinal);

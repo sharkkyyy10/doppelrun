@@ -11,6 +11,23 @@ internal sealed class CandidateSlot(ICandidate instance)
     private int _leases;
     private bool _closing;
 
+    private readonly HashSet<string> _warmEndpoints = new(StringComparer.Ordinal);
+    private int _exchanges;
+
+    /// <summary>
+    /// True while the candidate is warming up: during its first <see cref="CircuitBreaker.Window"/> exchanges, and on the
+    /// first exchange of any endpoint it has not served yet. A freshly loaded build compiles queries, serializers and
+    /// code on first use, so these timings say nothing about its steady state.
+    /// </summary>
+    public bool IsWarmup(string endpoint)
+    {
+        lock (_gate)
+        {
+            var first = _warmEndpoints.Add(endpoint);
+            return ++_exchanges <= CircuitBreaker.Window || first;
+        }
+    }
+
     /// <summary>Takes a lease, or returns <c>null</c> when the slot is closing.</summary>
     public ICandidate? TryEnter()
     {

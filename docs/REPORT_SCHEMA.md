@@ -65,6 +65,7 @@ the same exchange) disagree on it in at least three exchanges. Noise keys are `<
 
 ## Reproducibility
 
-`ReportJson.MaskVolatile` replaces `generated_at`, `first_seen` and `last_seen` with `"<masked>"`, every `*_ms` value
+`ReportJson.MaskVolatile` replaces `generated_at`, `first_seen`, `last_seen` and the candidate `sha` (it depends on the
+build machine) with `"<masked>"`, every `*_ms` value
 with `0`, and every ISO-8601 timestamp inside a string with `<time>`. Two runs of the same deterministic traffic produce
 identical masked reports; the end-to-end suite checks this against `site/public/demo/report.json`.
