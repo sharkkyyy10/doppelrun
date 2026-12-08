@@ -116,7 +116,12 @@ internal static class Repo
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (var a in new[] { "publish", Path.Combine(Root(), project), "-c", "Release", "--no-build", "-o", output, "--nologo" })
+
+        // No MSBuild process may outlive the publish: reusable worker nodes inherit the redirected output and keep it
+        // open until their 15-minute idle timeout, which stalled CI runs where two test assemblies publish at once.
+        info.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        info.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
+        foreach (var a in new[] { "publish", Path.Combine(Root(), project), "-c", "Release", "--no-build", "-o", output, "--nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false" })
         {
             info.ArgumentList.Add(a);
         }
@@ -124,7 +129,18 @@ internal static class Repo
         using var process = Process.Start(info)!;
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        try
+        {
+            await process.WaitForExitAsync(limit.Token);
+            await Task.WhenAll(stdout, stderr).WaitAsync(limit.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            Assert.Fail($"publish of {project} did not finish within 5 minutes");
+        }
+
         Assert.True(process.ExitCode == 0, $"publish of {project} failed:\n{await stdout}\n{await stderr}");
     }
 
