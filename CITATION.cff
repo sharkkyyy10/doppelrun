@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use Doppelrun, please cite it as below."
+title: "Doppelrun: in-process replay of a candidate .NET build against live traffic"
+authors:
+  - alias: sharkkyyy10
+type: software
+license: MIT
+repository-code: "https://github.com/sharkkyyy10/doppelrun"
+url: "https://doppelrun.shantpaulchanditala.workers.dev"
+version: 0.1.0
+date-released: 2026-12-08
+keywords:
+  - aspnetcore
+  - assemblyloadcontext
+  - shadow testing
+  - replay
+  - diff

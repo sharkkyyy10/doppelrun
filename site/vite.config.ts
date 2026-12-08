@@ -9,5 +9,7 @@ const FRAME_HEADERS = {
 
 export default defineConfig({
   build: { target: "es2022", assetsInlineLimit: 0, sourcemap: false },
+  // The measured results are imported from ../docs/results (committed by the end-to-end test).
+  server: { fs: { allow: [".."] } },
   preview: { headers: FRAME_HEADERS },
 });

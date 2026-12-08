@@ -10,15 +10,12 @@
     <title>Doppelrun: your next release, rehearsing live inside production</title>
     <meta
       name="description"
-      content="Doppelrun runs your next ASP.NET Core build inside the production process, replays real requests into it with the primary's own recorded I/O, and diffs responses and database writes."
+      content="Doppelrun runs your next ASP.NET Core build inside the production process, replays real requests into it with the primary's own recorded I/O, and diffs responses and database writes. No staging, no mesh, no second deployment."
     />
     <meta name="theme-color" content="#0F1115" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Doppelrun: your next release, rehearsing live inside production" />
-    <meta
-      property="og:description"
-      content="See what v2 would have written to your database before v2 exists in production."
-    />
+    <meta property="og:description" content="See what v2 would have written to your database before v2 exists in production." />
     <meta property="og:image" content="/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -27,18 +24,211 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <nav class="top" aria-label="Sections">
+      <a class="brand" href="#main">Doppelrun</a>
+      <ul>
+        <li><a href="#viewer">Report</a></li>
+        <li><a href="#quickstart">Quickstart</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#safety">Safety</a></li>
+        <li><a href="#limits">Limits</a></li>
+        <li><a href="https://github.com/sharkkyyy10/doppelrun">GitHub</a></li>
+      </ul>
+    </nav>
     <main id="main">
       <header class="hero">
-        <p class="kicker">Doppelrun</p>
-        <h1>Your next release, rehearsing live inside production, touching nothing.</h1>
+        <div class="hero-copy">
+          <p class="kicker">.NET · ASP.NET Core · EF Core</p>
+          <h1>Your next release, rehearsing live inside production, touching nothing.</h1>
+          <p class="lede">
+            Doppelrun loads your next build into a collectible load context inside the running app. After each sampled
+            user has been answered, it replays the same request into the new build, answers every database query and
+            HTTP call from the live request's own recording, and diffs what came back and what it
+            <em>would have written</em>.
+          </p>
+          <p class="cta">
+            <a class="button" href="#viewer">Open the demo report</a>
+            <a class="button ghost" href="#quickstart">Quickstart</a>
+          </p>
+        </div>
+        <figure class="mirror" aria-labelledby="mirror-caption">
+          <svg viewBox="0 0 520 300" role="img" aria-labelledby="mirror-title">
+            <title id="mirror-title">A request served by v1 and replayed a beat later into v2; one write diverges</title>
+            <defs>
+              <linearGradient id="silver" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#8A929E" />
+                <stop offset="0.5" stop-color="#E8EBF0" />
+                <stop offset="1" stop-color="#3A404A" />
+              </linearGradient>
+            </defs>
+            <text x="30" y="28" class="lane-title">v1 · primary</text>
+            <text x="300" y="28" class="lane-title">v2 · candidate</text>
+            <rect x="258" y="12" width="4" height="276" fill="url(#silver)" rx="2" />
+            <g class="row r1"><text x="30" y="80">POST /orders</text><text x="300" y="80">POST /orders</text><line x1="200" x2="292" y1="76" y2="76" /></g>
+            <g class="row r2"><text x="30" y="126">SELECT Products</text><text x="300" y="126">SELECT Products</text><line x1="200" x2="292" y1="122" y2="122" /></g>
+            <g class="row r3"><text x="30" y="172">GET tax/rate</text><text x="300" y="172">GET tax/rate</text><line x1="200" x2="292" y1="168" y2="168" /></g>
+            <g class="row r4"><text x="30" y="218">INSERT Orders</text><text x="300" y="218">INSERT Orders</text><line x1="200" x2="292" y1="214" y2="214" /></g>
+            <g class="row r5 diverge"><text x="300" y="264">UPDATE Products</text><circle cx="490" cy="259" r="6" /></g>
+            <circle class="pulse p1" cx="16" cy="76" r="5" />
+            <circle class="pulse p2" cx="286" cy="76" r="5" />
+          </svg>
+          <figcaption id="mirror-caption">
+            The candidate's database reads and HTTP calls are answered from v1's recording of the same request. Its writes
+            are captured, not executed, and compared.
+          </figcaption>
+        </figure>
       </header>
+
       <section id="viewer" aria-labelledby="viewer-title">
-        <h2 id="viewer-title">Report viewer</h2>
-        <label for="report-pick">Demo report</label>
-        <select id="report-pick" data-testid="report-pick"></select>
-        <p data-testid="viewer-status" aria-live="polite">Loading…</p>
+        <h2 id="viewer-title">A real report, from the end-to-end test</h2>
+        <p class="measure">
+          ShopApi v1 served 300 deterministic requests; v2 was pushed into it and rehearsed every one. v2 has three
+          deliberate changes: totals round half away from zero, orders now reserve stock, and product listings name their
+          currency. Open a finding to see the values that changed. Or drop your own <code>report.json</code>: it is read in
+          this tab and never uploaded.
+        </p>
+        <div class="viewer-controls">
+          <label for="report-pick">Report</label>
+          <select id="report-pick" data-testid="report-pick"></select>
+          <label class="file" for="report-file">Open a report file…</label>
+          <input id="report-file" data-testid="report-file" type="file" accept="application/json,.json" />
+        </div>
+        <div id="viewer-root" class="drop" data-testid="drop-zone"></div>
+      </section>
+
+      <section id="measured" aria-labelledby="measured-title">
+        <h2 id="measured-title">Measured, not promised</h2>
+        <div id="measured-root" class="measured"></div>
+        <p class="source">
+          Source: <code>docs/results/e2e.json</code>, written by <code>tests/Doppelrun.E2E.Tests</code> with
+          <code>DOPPELRUN_WRITE_DEMO=1</code>. Primary latency is measured at the client, mirrored versus the same 300
+          requests with mirroring off, in one process. CI fails the run if the added p99 exceeds 25 ms.
+        </p>
+      </section>
+
+      <section id="quickstart" aria-labelledby="quickstart-title">
+        <h2 id="quickstart-title">Quickstart</h2>
+        <ol class="steps">
+          <li>
+            <p>Reference <code>Doppelrun.Host</code> and register it after your DbContexts.</p>
+            <pre><code>builder.Services.AddDbContext&lt;ShopDb&gt;(…);
+builder.Services.AddDoppelrun(o =&gt; {
+    o.SampleRate = 0.05;               // share of requests mirrored
+    o.AdminKey = builder.Configuration["Doppelrun:AdminKey"];
+});
+var app = builder.Build();
+app.UseDoppelrun();                    // first in the pipeline
+app.MapDoppelrunAdmin();               // /_doppelrun/*, HMAC-signed</code></pre>
+          </li>
+          <li>
+            <p>Publish the next release and push it into the running app.</p>
+            <pre><code>dotnet publish -c Release -o ./v2
+export DOPPELRUN_KEY=…                 # the admin key; never printed
+doppelrun push ./v2 --url https://shop.example.com --key-env DOPPELRUN_KEY \
+  --entry ShopApi.dll --label v2.0.0-rc1</code></pre>
+          </li>
+          <li>
+            <p>Let traffic flow, then read the report.</p>
+            <pre><code>doppelrun pull --url https://shop.example.com --key-env DOPPELRUN_KEY --out report.json
+doppelrun report report.json --open</code></pre>
+          </li>
+        </ol>
+        <p>
+          Packages are built with <code>dotnet pack -c Release</code> and attached to each GitHub release; add the folder
+          as a local NuGet feed.
+        </p>
+      </section>
+
+      <section id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <figure class="diagram">
+          <svg viewBox="0 0 720 330" role="img" aria-labelledby="boundary-title boundary-desc">
+            <title id="boundary-title">The load-context boundary</title>
+            <desc id="boundary-desc">
+              The default context holds the shared framework, Doppelrun.Contracts and the primary app. Each candidate
+              context holds the candidate app, its own EF Core and NuGet libraries, and Doppelrun.Twin. Only Contracts
+              types cross between them.
+            </desc>
+            <rect x="10" y="10" width="330" height="310" rx="12" class="ctx" />
+            <text x="28" y="40" class="ctx-title">default context</text>
+            <rect x="380" y="10" width="330" height="310" rx="12" class="ctx candidate" />
+            <text x="398" y="40" class="ctx-title">candidate context (collectible)</text>
+            <g class="box"><rect x="28" y="60" width="294" height="44" rx="8" /><text x="44" y="87">primary app · Doppelrun.Host</text></g>
+            <g class="box"><rect x="28" y="116" width="294" height="44" rx="8" /><text x="44" y="143">recorders: EF Core and HTTP</text></g>
+            <g class="box shared"><rect x="28" y="172" width="294" height="44" rx="8" /><text x="44" y="199">Doppelrun.Contracts (shared)</text></g>
+            <g class="box shared"><rect x="28" y="228" width="294" height="72" rx="8" /><text x="44" y="255">.NET + ASP.NET Core shared</text><text x="44" y="279">framework, SQLite driver (shared)</text></g>
+            <g class="box"><rect x="398" y="60" width="294" height="44" rx="8" /><text x="414" y="87">candidate app (its real Program)</text></g>
+            <g class="box"><rect x="398" y="116" width="294" height="44" rx="8" /><text x="414" y="143">its own EF Core and NuGet copies</text></g>
+            <g class="box twin"><rect x="398" y="172" width="294" height="72" rx="8" /><text x="414" y="199">Doppelrun.Twin: in-memory host,</text><text x="414" y="223">replayed HTTP + EF, frozen time</text></g>
+            <path d="M322 194 H398" class="arrow" marker-end="url(#head)" />
+            <path d="M398 210 H322" class="arrow back" marker-end="url(#head)" />
+            <text x="360" y="186" text-anchor="middle" class="arrow-label">tape</text>
+            <text x="360" y="230" text-anchor="middle" class="arrow-label">diff</text>
+            <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" class="arrowhead" /></marker></defs>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li><strong>Record.</strong> For a sampled request the primary's EF Core results, outgoing HTTP calls and response are copied onto a tape. The user gets the response first; the exchange is handed off after it was sent.</li>
+          <li><strong>Replay.</strong> The candidate serves the same request on an in-memory server. Its connections never open, its HTTP clients never reach the network and its clock is frozen at the request's start: every answer comes from the tape.</li>
+          <li><strong>Diff.</strong> Responses are compared structurally; the database writes and outgoing calls the candidate would have made are aligned against the primary's with a Myers diff, column by column.</li>
+          <li><strong>Mask noise.</strong> The primary's own build runs as a control twin on the same exchanges. Fields that differ between primary and control (time stamps, generated ids) are masked after three observations.</li>
+          <li><strong>Unload.</strong> Pushing a new candidate unloads the old one and proves its load context was collected. A leak blocks further loads until restart and lists the types still rooted.</li>
+        </ol>
+      </section>
+
+      <section id="safety" aria-labelledby="safety-title">
+        <h2 id="safety-title">Safety model</h2>
+        <ul class="facts">
+          <li><strong>Isolation covers I/O that goes through dependency injection:</strong> <code>IHttpClientFactory</code> clients and EF Core relational contexts. That is what is replaced.</li>
+          <li><strong>An IL scan runs before any candidate code.</strong> Every assembly is read without loading it; references to <code>new HttpClient()</code>, sockets, file writes, <code>Process.Start</code>, <code>Environment.Exit</code> or direct connection opens refuse the load under the default strict policy.</li>
+          <li><strong>The user is never kept waiting.</strong> The hand-off happens after the response; the queue is bounded and drops the oldest entry; a circuit breaker pauses mirroring when the candidate errs or slows down; a heap budget pauses it under memory pressure.</li>
+          <li><strong>Admin endpoints need an HMAC-SHA256 signature</strong> with a timestamp within five minutes and an unseen nonce. Uploads are checked for zip-slip paths, entry counts and unpacked size.</li>
+          <li><strong>Analyzers</strong> (DR001 to DR004) flag code that replay cannot isolate, at build time.</li>
+        </ul>
+      </section>
+
+      <section id="prior-art" aria-labelledby="prior-title">
+        <h2 id="prior-title">Prior art</h2>
+        <p class="measure">
+          Doppelrun stands on clear predecessors. We found no prior tool that combines in-process lockstep execution of a
+          candidate build with I/O replay from the primary's own recording and intent diffing, but that is a search result,
+          not a claim of being first.
+        </p>
+        <ul class="facts">
+          <li><strong>Diffy</strong> (Twitter) proxies production traffic to a primary, a secondary and a candidate, and uses primary-versus-secondary disagreement as a noise baseline. Doppelrun's control twin borrows that idea.</li>
+          <li><strong>Keploy</strong> records HTTP and EF Core traffic and replays it as tests with dependency mocks, in CI and separate processes.</li>
+          <li><strong>GitHub Scientist and Scientist.NET</strong> run control and candidate code paths of one build side by side, at method level.</li>
+          <li><strong>Network shadowing</strong> (Istio mirroring, Gloo shadowing and others) mirrors traffic to a separate deployment behind a service mesh.</li>
+          <li><strong><code>WebApplicationFactory</code></strong> (Microsoft.AspNetCore.Mvc.Testing) hosts an app's real <code>Program</code> in memory; Doppelrun runs it inside each collectible context.</li>
+        </ul>
+      </section>
+
+      <section id="limits" aria-labelledby="limits-title">
+        <h2 id="limits-title">Honest limits</h2>
+        <ul class="facts">
+          <li>Mirroring roughly doubles CPU for sampled requests (three times with the control twin on). Sample accordingly.</li>
+          <li>Statics in shared framework assemblies are shared between the app and its candidates.</li>
+          <li>Only EF Core relational and <code>IHttpClientFactory</code> I/O is replayed in v1. Other I/O is what the IL scan looks for.</li>
+          <li>A candidate whose query SQL differs from the primary's gets no recorded rows; that shows up as <code>unrecorded</code> and <code>skipped</code> divergences, not as data.</li>
+          <li>Startup work in a candidate runs without a tape: reads come back empty and writes are dropped. Guard seeding and migrations on existing state.</li>
+          <li>The SQLite driver is shared with candidates: with it isolated, unload never completed in our heap dumps. Other native-binding drivers may need the same treatment (<code>SharedAssemblies</code>).</li>
+          <li>A candidate's first requests compile its queries and serializers; the circuit breaker ignores latency during that warm-up.</li>
+          <li>Providers that refuse to work with a connection that was never opened are out of scope; the tests use SQLite.</li>
+        </ul>
+      </section>
+
+      <section id="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy</h2>
+        <p class="measure">
+          Doppelrun keeps every tape, response and report inside your process; nothing is sent anywhere. Reports contain
+          example request and response bodies (truncated to 2 kB), so treat them like logs. This site has no analytics and
+          loads nothing from third parties; a report you open here is read in your browser and never uploaded.
+        </p>
       </section>
     </main>
+    <footer>
+      <p>MIT licensed · <a href="https://github.com/sharkkyyy10/doppelrun">github.com/sharkkyyy10/doppelrun</a></p>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
