@@ -90,7 +90,7 @@ internal sealed class TestApp : IAsyncDisposable
 
     public IServiceProvider Services => _app.Services;
 
-    public static async Task<TestApp> StartAsync(Action<DoppelrunOptions>? configure = null, Action<WebApplication>? map = null, int items = 3)
+    public static async Task<TestApp> StartAsync(Action<DoppelrunOptions>? configure = null, Action<WebApplication>? map = null, int items = 3, Action<IServiceCollection>? services = null, bool captureSink = true)
     {
         var name = "file:" + Guid.NewGuid().ToString("N") + "?mode=memory&cache=shared";
         var keepAlive = new SqliteConnection("Data Source=" + name);
@@ -102,7 +102,12 @@ internal sealed class TestApp : IAsyncDisposable
         builder.Logging.ClearProviders();
         builder.Services.AddDbContext<ShopDb>(o => o.UseSqlite("Data Source=" + name));
         builder.Services.AddHttpClient("tax", c => c.BaseAddress = new Uri("http://tax.local/")).ConfigurePrimaryHttpMessageHandler(() => stub);
-        builder.Services.AddSingleton<IExchangeSink>(sink);
+        if (captureSink)
+        {
+            builder.Services.AddSingleton<IExchangeSink>(sink);
+        }
+
+        services?.Invoke(builder.Services);
         builder.Services.AddDoppelrun(o =>
         {
             o.SampleRate = 1;

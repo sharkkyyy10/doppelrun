@@ -25,7 +25,13 @@ public static class DoppelrunExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<DoppelrunCounters>();
-        services.TryAddSingleton<IExchangeSink, DiscardSink>();
+        services.TryAddSingleton<DoppelrunRuntime>();
+        services.TryAddSingleton<ICandidateSource>(sp => sp.GetRequiredService<DoppelrunRuntime>());
+        services.TryAddSingleton(sp => new CircuitBreaker(sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton(sp => new Budget(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<DoppelrunOptions>>().Value));
+        services.TryAddSingleton<Scheduler>();
+        services.TryAddSingleton<IExchangeSink>(sp => sp.GetRequiredService<Scheduler>());
+        services.AddHostedService(sp => sp.GetRequiredService<Scheduler>());
         services.ConfigureHttpClientDefaults(b => b.AddHttpMessageHandler(() => new RecordingHandler()));
 
         var interceptor = new RecordingInterceptor();
@@ -55,14 +61,4 @@ public static class DoppelrunExtensions
         .Select(d => d.ServiceType)
         .Where(t => t is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false } && typeof(DbContext).IsAssignableFrom(t))
         .Distinct();
-}
-
-/// <summary>The sink used until a scheduler is registered: accepts nothing.</summary>
-internal sealed class DiscardSink : IExchangeSink
-{
-    public bool IsAccepting => false;
-
-    public void Enqueue(Contracts.Exchange exchange)
-    {
-    }
 }
