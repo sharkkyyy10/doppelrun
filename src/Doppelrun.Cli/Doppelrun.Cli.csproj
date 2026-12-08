@@ -14,6 +14,9 @@
     <ProjectReference Include="..\Doppelrun.Core\Doppelrun.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="viewer.html" LogicalName="Doppelrun.Cli.viewer.html" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Doppelrun.Host.Tests" />
     <InternalsVisibleTo Include="Doppelrun.E2E.Tests" />
   </ItemGroup>

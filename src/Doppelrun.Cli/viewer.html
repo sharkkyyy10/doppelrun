@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doppelrun report</title>
+<style>
+body{margin:0;background:#0f1115;color:#e8ebf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:72rem;margin:0 auto;padding:2rem 1rem}
+h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:2rem;color:#c9ced6}
+.finding{border:1px solid #2a2f38;border-radius:8px;padding:.75rem 1rem;margin:.5rem 0}
+.finding.noisy{opacity:.55}
+.sig{font-family:ui-monospace,monospace}
+.count{color:#7cf29a;font-weight:600}
+.diverged{color:#ff7a6b}
+code,td{font-family:ui-monospace,monospace;font-size:13px}
+table{border-collapse:collapse;margin-top:.5rem}td{padding:.15rem .75rem .15rem 0;vertical-align:top}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Doppelrun report</h1>
+<p id="summary">Loading…</p>
+<div id="findings"></div>
+</main>
+<script>
+const esc = (s) => String(s ?? "∅").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+fetch("/report.json").then((r) => r.json()).then((r) => {
+  const real = r.findings.filter((f) => !f.noisy);
+  document.getElementById("title").textContent = `Doppelrun report: ${r.candidate.label}`;
+  document.getElementById("summary").textContent =
+    `${r.exchanges} exchanges compared, ${real.length} findings, ${r.findings.length - real.length} masked as noise.`;
+  const byEndpoint = {};
+  for (const f of r.findings) (byEndpoint[f.endpoint] ??= []).push(f);
+  document.getElementById("findings").innerHTML = Object.entries(byEndpoint).map(([endpoint, list]) =>
+    `<h2>${esc(endpoint)}</h2>` + list.map((f) => `<div class="finding${f.noisy ? " noisy" : ""}">
+      <span class="count">${f.count}×</span> <span class="sig${f.noisy ? "" : " diverged"}">${esc(f.signature)}</span>${f.noisy ? " (noise)" : ""}
+      <table>${(f.examples[0]?.changes ?? []).slice(0, 8).map((c) => `<tr><td>${esc(c.field)}</td><td>${esc(c.primary)}</td><td>→ ${esc(c.candidate)}</td></tr>`).join("")}</table>
+    </div>`).join("")).join("");
+});
+</script>
+</body>
+</html>

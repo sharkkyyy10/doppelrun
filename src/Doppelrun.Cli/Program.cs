@@ -2,15 +2,14 @@ namespace Doppelrun.Cli;
 
 internal static class Program
 {
-    private static int Main(string[] args)
+    private static async Task<int> Main(string[] args)
     {
-        if (args.Length == 0 || args[0] is "-h" or "--help")
+        using var cancel = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
         {
-            Console.WriteLine("usage: doppelrun <push|status|pull|report> [options]");
-            return args.Length == 0 ? 2 : 0;
-        }
-
-        Console.Error.WriteLine($"unknown command: {args[0]}");
-        return 2;
+            e.Cancel = true;
+            cancel.Cancel();
+        };
+        return await new CliApp(Console.Out, Console.Error).RunAsync(args, cancel.Token).ConfigureAwait(false);
     }
 }
