@@ -30,6 +30,9 @@ public enum SqlTokenKind
 /// <param name="Text">Token text (identifier without quotes; parameter with its prefix).</param>
 public readonly record struct SqlToken(SqlTokenKind Kind, string Text)
 {
+    /// <summary>Index of the token within its statement (set when a command is split into statements).</summary>
+    public int Position { get; init; }
+
     /// <summary>True for a word equal to <paramref name="keyword"/>, ignoring case.</summary>
     public bool Is(string keyword) => Kind == SqlTokenKind.Word && string.Equals(Text, keyword, StringComparison.OrdinalIgnoreCase);
 
@@ -40,7 +43,11 @@ public readonly record struct SqlToken(SqlTokenKind Kind, string Text)
 /// <summary>A column (or WHERE field) assigned an expression by a write statement.</summary>
 /// <param name="Field">Column name, or <c>where:column</c>, or <c>where</c> for complex conditions.</param>
 /// <param name="Expression">The expression tokens.</param>
-public sealed record SqlAssignment(string Field, IReadOnlyList<SqlToken> Expression);
+public sealed record SqlAssignment(string Field, IReadOnlyList<SqlToken> Expression)
+{
+    /// <summary>Positional (<c>?</c>) placeholders that precede the expression in its whole statement.</summary>
+    public int PositionalOffset { get; init; }
+}
 
 /// <summary>One parsed and normalised SQL statement.</summary>
 public sealed class SqlStatement
@@ -246,7 +253,7 @@ public static class SqlNormalizer
             }
             else
             {
-                current.Add(t);
+                current.Add(t with { Position = current.Count });
             }
         }
 
@@ -276,7 +283,7 @@ public static class SqlNormalizer
                 continue;
             }
 
-            var values = s.Assignments.Select(a => Render(a, s, parameters, first + s.PositionalPrefix)).ToList();
+            var values = s.Assignments.Select(a => Render(a, s, parameters, first)).ToList();
             intents.Add(new Intent
             {
                 Kind = IntentKind.DbWrite,
@@ -395,6 +402,7 @@ public static class SqlNormalizer
                 break;
         }
 
+        assignments = WithPositionalOffsets(all, assignments);
         return new SqlStatement
         {
             Text = Render(all),
@@ -406,6 +414,16 @@ public static class SqlNormalizer
             PositionalPrefix = prefix,
         };
     }
+
+    /// <summary>
+    /// Records, for each assignment, how many positional placeholders precede its expression in the whole statement,
+    /// including those in clauses that are not parsed (a WITH clause, FROM, USING, …).
+    /// </summary>
+    private static List<SqlAssignment> WithPositionalOffsets(List<SqlToken> all, List<SqlAssignment> assignments) =>
+        assignments.Select(a => a.Expression.Count == 0
+            ? a
+            : a with { PositionalOffset = all.Take(a.Expression[0].Position).Count(t => t.Kind == SqlTokenKind.Parameter && t.Text == "?") })
+        .ToList();
 
     private static string? IdentifierAfter(List<SqlToken> tokens, string keyword)
     {
@@ -620,7 +638,7 @@ public static class SqlNormalizer
 
         if (a.Expression.Count == 1 && a.Expression[0].Kind == SqlTokenKind.Parameter)
         {
-            var p = Lookup(a.Expression[0], offset + PositionalIndex(s, a));
+            var p = Lookup(a.Expression[0], offset + a.PositionalOffset);
             return new TypedValue(a.Field, p?.Type, p?.Value);
         }
 
@@ -629,25 +647,9 @@ public static class SqlNormalizer
             return new TypedValue(a.Field, "literal", a.Expression[0].Text);
         }
 
-        var start = offset + PositionalIndex(s, a);
+        var start = offset + a.PositionalOffset;
         var positionalSeen = 0;
         var text = Render(a.Expression, (t, _) => Lookup(t, t.Text == "?" ? start + positionalSeen++ : 0) is { } p ? p.Value ?? "NULL" : "?");
         return new TypedValue(a.Field, "expr", text);
-    }
-
-    private static int PositionalIndex(SqlStatement s, SqlAssignment target)
-    {
-        var index = 0;
-        foreach (var a in s.Assignments)
-        {
-            if (ReferenceEquals(a, target))
-            {
-                return index;
-            }
-
-            index += a.Expression.Count(t => t.Kind == SqlTokenKind.Parameter && t.Text == "?");
-        }
-
-        return index;
     }
 }

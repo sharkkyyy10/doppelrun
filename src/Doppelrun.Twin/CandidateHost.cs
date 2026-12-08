@@ -21,6 +21,9 @@ public sealed class CandidateHost : ICandidate
         "Host", "Content-Length", "Transfer-Encoding", "Connection", ReplaySession.Header,
     };
 
+    /// <summary>How long a start that timed out may take to wind down before it is treated as leaked.</summary>
+    public static readonly TimeSpan StartGrace = TimeSpan.FromMinutes(6);
+
     private readonly IDisposable _factory;
     private readonly HttpClient _client;
 
@@ -53,9 +56,16 @@ public sealed class CandidateHost : ICandidate
             // The start keeps running on its own thread and briefly holds process-wide state (the AppContext base
             // directory, an environment variable). Wait for it to end before reporting, so the caller only lets the
             // next candidate start once this one is fully stopped.
+            // The hosting resolver gives up on its own after five minutes, so this wait is bounded in practice; the
+            // explicit grace keeps it bounded even if that changes. A start that still runs after it is reported as
+            // a leak, because it may still hold process-wide state: no further candidate may load.
             try
             {
-                await start.ConfigureAwait(false);
+                await start.WaitAsync(StartGrace, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                throw new CandidateLoadException("blocked_by_leak", $"the host did not start within {settings.StartupTimeout.TotalSeconds:0} s and was still starting {StartGrace.TotalMinutes:0} min later");
             }
             catch (Exception)
             {

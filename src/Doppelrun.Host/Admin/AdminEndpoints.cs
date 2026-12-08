@@ -160,7 +160,7 @@ public static class AdminEndpoints
         };
         if (scan.HasUnsafeIo && options.ScanPolicy == ScanPolicy.Strict)
         {
-            runtime.Refused(info, "unsafe: the IL scan found I/O that bypasses dependency injection");
+            await runtime.RefusedAsync(info, "unsafe: the IL scan found I/O that bypasses dependency injection", ctx.RequestAborted).ConfigureAwait(false);
             return Json(new { error = "unsafe", message = "the IL scan found I/O that bypasses dependency injection", scan = info.ScanFindings, status = StatusOf(ctx) }, 422);
         }
 

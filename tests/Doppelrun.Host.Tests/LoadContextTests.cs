@@ -147,6 +147,17 @@ public sealed class LoadContextTests(CandidateFixtures fixtures)
     }
 
     [Fact]
+    public async Task A_candidate_that_leaks_and_then_fails_to_start_blocks_further_loads()
+    {
+        var e = await Assert.ThrowsAsync<CandidateLoadException>(() =>
+            LoadAsync(o => o.CandidateConfiguration["Fixture:FailStartup"] = "leak", label: "failing"));
+        Assert.Equal("blocked_by_leak", e.Reason);
+        Assert.Contains("fixture startup failure", e.Message, StringComparison.Ordinal);
+        Assert.Contains("Fixture.Candidate.LeakMarker", e.Message, StringComparison.Ordinal);
+        AppContext.SetData("doppelrun.fixture.failed-leak", null);
+    }
+
+    [Fact]
     public async Task A_candidate_rooted_in_a_shared_static_is_reported_as_a_leak()
     {
         var loaded = await LoadAsync(o => o.CandidateConfiguration["Fixture:Leak"] = "true", label: "leaky");

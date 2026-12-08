@@ -69,19 +69,28 @@ internal sealed class DoppelrunRuntime : ICandidateSource, IAsyncDisposable
     public void Completed(Exchange exchange) => Volatile.Read(ref _report).Add(exchange);
 
     /// <summary>Records that a pushed candidate was refused before loading (for example by the IL scan).</summary>
-    public void Refused(CandidateInfo info, string error)
+    public async Task RefusedAsync(CandidateInfo info, string error, CancellationToken cancellationToken)
     {
-        // A refused push must not relabel a candidate that is still running and mirroring.
-        if (_candidate is null)
+        ArgumentNullException.ThrowIfNull(info);
+        await _operations.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            _info = info;
-            if (State != LoadState.Blocked)
+            // A refused push must not relabel a candidate that is still running and mirroring.
+            if (_candidate is null)
             {
-                State = LoadState.LoadFailed;
+                _info = info;
+                if (State != LoadState.Blocked)
+                {
+                    State = LoadState.LoadFailed;
+                }
             }
-        }
 
-        LoadError = $"{error} (pushed: {info.Label})";
+            LoadError = $"{error} (pushed: {info.Label})";
+        }
+        finally
+        {
+            _operations.Release();
+        }
     }
 
     /// <summary>The report of the current (or last) candidate.</summary>
@@ -125,7 +134,7 @@ internal sealed class DoppelrunRuntime : ICandidateSource, IAsyncDisposable
             }
             catch (CandidateLoadException e)
             {
-                State = LoadState.LoadFailed;
+                State = e.Reason == "blocked_by_leak" ? LoadState.Blocked : LoadState.LoadFailed;
                 LoadError = $"{e.Reason}: {e.Message}";
                 throw;
             }

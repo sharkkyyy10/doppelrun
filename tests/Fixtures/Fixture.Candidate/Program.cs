@@ -9,6 +9,13 @@ builder.Services.AddDbContext<FixtureDb>((sp, o) => o.UseSqlite(sp.GetRequiredSe
 builder.Services.AddHttpClient("tax", c => c.BaseAddress = new Uri("http://tax.local/"));
 builder.Services.AddDoppelrun(o => o.SampleRate = 1);
 var app = builder.Build();
+if (app.Configuration["Fixture:FailStartup"] == "leak")
+{
+    // Leaks, then fails to start: the loader must notice the leak and refuse further loads.
+    AppContext.SetData("doppelrun.fixture.failed-leak", new LeakMarker());
+    throw new InvalidOperationException("fixture startup failure");
+}
+
 if (app.Configuration["Fixture:Leak"] == "true")
 {
     // Roots a candidate object in a static of the shared framework: the context can never be collected.

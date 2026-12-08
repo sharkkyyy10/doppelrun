@@ -95,6 +95,14 @@ public sealed class SqlNormalizerTests
     }
 
     [Fact]
+    public void Positional_parameters_in_unparsed_clauses_still_shift_later_values()
+    {
+        var intent = Assert.Single(SqlNormalizer.Intents("UPDATE t SET a = ? FROM (SELECT id FROM u WHERE k = ?) s WHERE t.id = ?",
+            [new TypedValue("?0", "Int32", "10"), new TypedValue("?1", "Int32", "20"), new TypedValue("?2", "Int32", "30")]));
+        Assert.Equal(["a=10", "where:t.id=30"], intent.Values.Select(v => $"{v.Name}={v.Value}"));
+    }
+
+    [Fact]
     public void Positional_parameters_continue_across_the_statements_of_a_batch()
     {
         var intents = SqlNormalizer.Intents("INSERT INTO a (x) VALUES (?); SELECT ?; INSERT INTO b (y) VALUES (?)",

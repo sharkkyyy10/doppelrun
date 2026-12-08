@@ -124,7 +124,14 @@ internal sealed class CandidateLoader(DoppelrunOptions options, string environme
                 // kept by this method's state machine and keep the context alive.
                 var reference = Release(context);
                 context = null!;
-                await UnloadVerifier.VerifyAsync(reference, CancellationToken.None).ConfigureAwait(false);
+                var unload = await UnloadVerifier.VerifyAsync(reference, CancellationToken.None).ConfigureAwait(false);
+                if (unload.Leak)
+                {
+                    throw new CandidateLoadException(
+                        "blocked_by_leak",
+                        $"{failure.Message}; the failed candidate could not be unloaded (still rooted: {string.Join(", ", unload.RootedTypes.Take(5))})");
+                }
+
                 throw failure;
             }
 
