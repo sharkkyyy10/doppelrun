@@ -16,6 +16,7 @@ if (app.Configuration["Fixture:Leak"] == "true")
 }
 
 app.UseDoppelrun();
+app.MapDoppelrunAdmin();
 app.MapGet("/info", (TimeProvider time) => new
 {
     efCore = typeof(DbContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,

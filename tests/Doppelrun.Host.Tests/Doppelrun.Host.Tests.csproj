@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\Doppelrun.Host\Doppelrun.Host.csproj" />
     <ProjectReference Include="..\Fixtures\Fixture.Candidate\Fixture.Candidate.csproj" />
     <ProjectReference Include="..\Fixtures\Fixture.NoHost\Fixture.NoHost.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Fixtures\Fixture.Unsafe\Fixture.Unsafe.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

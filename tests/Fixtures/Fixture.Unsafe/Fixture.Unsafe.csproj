@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Never executed: it only references every member the IL safety scan must find. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);CS1591;CA1822;CA2000;CA5394;CA1849;CA2007;CA1305;CA1307</NoWarn>
+  </PropertyGroup>
+</Project>

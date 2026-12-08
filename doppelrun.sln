@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fixture.Candidate", "tests\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fixture.NoHost", "tests\Fixtures\Fixture.NoHost\Fixture.NoHost.csproj", "{C5EBB520-DC32-48B0-81A5-FC6540CD84CC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fixture.Unsafe", "tests\Fixtures\Fixture.Unsafe\Fixture.Unsafe.csproj", "{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -173,6 +175,18 @@ Global
 		{C5EBB520-DC32-48B0-81A5-FC6540CD84CC}.Release|x64.Build.0 = Release|Any CPU
 		{C5EBB520-DC32-48B0-81A5-FC6540CD84CC}.Release|x86.ActiveCfg = Release|Any CPU
 		{C5EBB520-DC32-48B0-81A5-FC6540CD84CC}.Release|x86.Build.0 = Release|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Debug|x64.Build.0 = Debug|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Debug|x86.Build.0 = Debug|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Release|x64.ActiveCfg = Release|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Release|x64.Build.0 = Release|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Release|x86.ActiveCfg = Release|Any CPU
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -190,5 +204,6 @@ Global
 		{F12727AA-ABEF-07AF-E6F0-CD96E3D9A8AF} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{2A4F461A-0AA9-40ED-AEFE-10013C489C3F} = {F12727AA-ABEF-07AF-E6F0-CD96E3D9A8AF}
 		{C5EBB520-DC32-48B0-81A5-FC6540CD84CC} = {F12727AA-ABEF-07AF-E6F0-CD96E3D9A8AF}
+		{4F9805BF-8FCB-4BF8-9417-E1AA8E1EC531} = {F12727AA-ABEF-07AF-E6F0-CD96E3D9A8AF}
 	EndGlobalSection
 EndGlobal

@@ -63,7 +63,22 @@ internal sealed class DoppelrunRuntime : ICandidateSource, IAsyncDisposable
 
     public string? CandidateDirectory => _candidate?.Directory;
 
+    /// <summary>Exchanges compared for the current candidate.</summary>
+    public int ReportExchanges => Volatile.Read(ref _report).Count;
+
     public void Completed(Exchange exchange) => Volatile.Read(ref _report).Add(exchange);
+
+    /// <summary>Records that a pushed candidate was refused before loading (for example by the IL scan).</summary>
+    public void Refused(CandidateInfo info, string error)
+    {
+        _info = info;
+        if (State != LoadState.Blocked && _candidate is null)
+        {
+            State = LoadState.LoadFailed;
+        }
+
+        LoadError = error;
+    }
 
     /// <summary>The report of the current (or last) candidate.</summary>
     public Contracts.Report BuildReport(DateTimeOffset? since, DateTimeOffset? generatedAt) =>
